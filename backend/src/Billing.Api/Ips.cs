@@ -51,20 +51,20 @@ internal static class Ips
         SELECT @ip, @server, @customer, version, @now FROM updated
         """, new { ip, server, customer, now }, ct, tx);
 
-    private static async Task<IResult> Allocate(Guid id, NpgsqlDataSource source, IBusinessClock clock, CancellationToken ct)
+    private static async Task<IResult> Allocate(Guid id, NpgsqlDataSource source, BusinessClock clock, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         await LockInventory(db, tx, ct);
         var server = await Servers.Find(db, id, tx, ct);
         if (server.State != "running") throw RequestProblem.Conflict("Only a running server can receive an IP.");
-        var ip = await Reserve(db, tx, id, server.CustomerId, await clock.UtcNow(ct), ct);
+        var ip = await Reserve(db, tx, id, server.CustomerId, await clock.UtcNow(db, tx, ct), ct);
         await tx.CommitAsync(ct);
         return Results.Created($"/api/ips/{ip}/history", new { id = ip });
     }
 
     private static async Task<IResult> Transfer(Guid id, TransferIpInput input, NpgsqlDataSource source,
-        IBusinessClock clock, ILogger<TransferIpInput> logger, CancellationToken ct)
+        BusinessClock clock, ILogger<TransferIpInput> logger, CancellationToken ct)
     {
         if (input.ExpectedVersion < 0 || input.ServerId == Guid.Empty) throw RequestProblem.Bad("Invalid assignment request.");
         await using var db = await source.OpenConnectionAsync(ct);
@@ -83,7 +83,7 @@ internal static class Ips
             FROM ip_assignments WHERE ip_id = @id AND ends_at IS NULL
             """, new { id }, ct, tx);
         if (current?.ServerId == input.ServerId) return Results.NoContent();
-        var now = await clock.UtcNow(ct);
+        var now = await clock.UtcNow(db, tx, ct);
         if (current is not null)
         {
             var from = await Servers.Find(db, current.ServerId, tx, ct);

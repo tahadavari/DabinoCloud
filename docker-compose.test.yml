@@ -1,0 +1,12 @@
+services:
+  provider-tests:
+    build: ./infrastructure-service
+    environment:
+      INFRA_TEST_DSN: postgresql://provider:${INFRA_DATABASE_PASSWORD:-local-provider-only}@db:5432/provider
+      PYTHONPATH: /srv:/tmp/test-deps
+    volumes:
+      - ./infrastructure-service/tests:/srv/tests:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-ec", "pip install --target /tmp/test-deps pytest==8.4.1 && python -m pytest -q -p no:cacheprovider"]

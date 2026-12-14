@@ -65,7 +65,7 @@ internal static class Inputs
         if (header.Count != 1) throw RequestProblem.Bad("One Idempotency-Key header is required.");
         var key = Text(header[0], 120, "Idempotency-Key");
         if (key.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('-' or '_' or '.')))
-            throw RequestProblem.Bad("Idempotency-Key must contain letters, numbers, or ._-. ");
+            throw RequestProblem.Bad("Idempotency-Key must contain letters, numbers, dots, underscores, or hyphens.");
         return key;
     }
 }

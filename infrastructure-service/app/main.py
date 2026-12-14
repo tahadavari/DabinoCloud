@@ -154,7 +154,9 @@ async def get_server(resource_id: UUID) -> Server:
 
 
 @app.get('/servers', dependencies=RequireToken)
-async def list_servers() -> list[Server]:
+async def list_servers(request: Request) -> list[Server]:
+    if request.query_params:
+        raise HTTPException(400, 'Unknown query parameter')
     async with await connect() as db:
         rows = await (await db.execute('SELECT * FROM provider_servers ORDER BY created_at, id')).fetchall()
     return [Server.model_validate(row) for row in rows]

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -8,10 +9,14 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders().AddJsonConsole(options => options.IncludeScopes = true);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 var configuration = builder.Configuration;
 var connectionString = configuration.GetConnectionString("Billing")
     ?? throw new InvalidOperationException("ConnectionStrings:Billing must be configured.");
@@ -36,6 +41,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    if (configuration["ReverseProxy:Address"] is not { } proxyAddress) return;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Parse(proxyAddress));
+    options.RequireHeaderSymmetry = true;
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -78,23 +92,29 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
-app.UseExceptionHandler(handler => handler.Run(async context =>
+app.UseForwardedHeaders();
+app.UseExceptionHandler(new ExceptionHandlerOptions
 {
-    var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    var (status, detail) = exception switch
+    SuppressDiagnosticsCallback = context => context.Exception is RequestProblem or AntiforgeryValidationException
+        or BadHttpRequestException or OverflowException or PostgresException { SqlState: "23505" or "23P01" },
+    ExceptionHandler = async context =>
     {
-        RequestProblem problem => (problem.Status, problem.Message),
-        AntiforgeryValidationException => (400, "Missing or invalid CSRF token."),
-        BadHttpRequestException => (400, "Malformed input."),
-        OverflowException => (400, "Numeric value out of range."),
-        PostgresException { SqlState: "23505" or "23P01" } => (409, "The request conflicts with existing data."),
-        _ => (500, "An unexpected error occurred.")
-    };
-    await Results.Problem(statusCode: status, detail: detail, extensions: new Dictionary<string, object?>
-    {
-        ["traceId"] = context.TraceIdentifier
-    }).ExecuteAsync(context);
-}));
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var (status, detail) = exception switch
+        {
+            RequestProblem problem => (problem.Status, problem.Message),
+            AntiforgeryValidationException => (400, "Missing or invalid CSRF token."),
+            BadHttpRequestException => (400, "Malformed input."),
+            OverflowException => (400, "Numeric value out of range."),
+            PostgresException { SqlState: "23505" or "23P01" } => (409, "The request conflicts with existing data."),
+            _ => (500, "An unexpected error occurred.")
+        };
+        await Results.Problem(statusCode: status, detail: detail, extensions: new Dictionary<string, object?>
+        {
+            ["traceId"] = context.TraceIdentifier
+        }).ExecuteAsync(context);
+    }
+});
 app.UseStatusCodePages(async context => await Results.Problem(statusCode: context.HttpContext.Response.StatusCode)
     .ExecuteAsync(context.HttpContext));
 app.UseAuthentication();

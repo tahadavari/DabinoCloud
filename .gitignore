@@ -18,3 +18,4 @@ TestResults/
 *.user
 *.pfx
 *.key
+*.tsbuildinfo

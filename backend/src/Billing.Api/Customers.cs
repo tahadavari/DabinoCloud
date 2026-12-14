@@ -91,8 +91,9 @@ internal static class Customers
         DateTime? before = null;
         if (request.Query.Optional("before") is { } input)
         {
-            if (!input.EndsWith('Z') || !DateTimeOffset.TryParse(input, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out var timestamp))
+            if (!DateTimeOffset.TryParseExact(input, ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'"],
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal,
+                    out var timestamp))
                 throw RequestProblem.Bad("Before must be an ISO UTC timestamp.");
             before = timestamp.UtcDateTime;
         }
@@ -101,7 +102,7 @@ internal static class Customers
         var entries = await db.Many<dynamic>("""
             SELECT id, kind, amount::text AS amount, occurred_at AS "occurredAt", resource_id AS "resourceId",
                 original_entry_id AS "originalEntryId", actor, note
-            FROM ledger_entries WHERE customer_id = @id AND (@before IS NULL OR occurred_at < @before)
+            FROM ledger_entries WHERE customer_id = @id AND (@before::timestamptz IS NULL OR occurred_at < @before)
             ORDER BY occurred_at DESC, id LIMIT 200
             """, new { id, before }, ct);
         return Results.Ok(entries);

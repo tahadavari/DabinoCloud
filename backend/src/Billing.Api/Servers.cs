@@ -49,7 +49,7 @@ internal static class Servers
     }
 
     private static async Task<IResult> Create(CreateServerInput input, HttpContext context, NpgsqlDataSource source,
-        IBusinessClock clock, CancellationToken ct)
+        BusinessClock clock, CancellationToken ct)
     {
         var name = Inputs.Text(input.Name, 120, "Name");
         var id = Inputs.OptionalId(context.Request.Headers["Idempotency-Key"].ToString()) ?? throw RequestProblem.Bad("Missing request ID.");
@@ -67,7 +67,7 @@ internal static class Servers
             return Results.Accepted($"/api/servers/{id}", new { id });
         }
         await Customers.RequireCustomer(db, customer, ct, tx);
-        var now = await clock.UtcNow(ct);
+        var now = await clock.UtcNow(db, tx, ct);
         await db.Write("""
             INSERT INTO servers (id, customer_id, name, state, desired_state, created_at)
             VALUES (@id, @customer, @name, 'pending', 'running', @now);

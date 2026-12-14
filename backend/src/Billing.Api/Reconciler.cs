@@ -100,7 +100,7 @@ internal sealed class Reconciler(NpgsqlDataSource source, IHttpClientFactory cli
         {
             await db.Write("""
                 UPDATE servers SET state = CASE WHEN desired_state = 'terminated' THEN 'terminating'
-                        WHEN @runningAt IS NOT NULL THEN 'running' ELSE 'provisioning' END,
+                        WHEN @runningAt::timestamptz IS NOT NULL THEN 'running' ELSE 'provisioning' END,
                     running_at = coalesce(running_at, @runningAt) WHERE id = @serverId
                 """, new { work.ServerId, observed.RunningAt }, ct, tx);
         }

@@ -28,6 +28,11 @@ internal sealed class BusinessClock(NpgsqlDataSource dataSource, TimeProvider ti
         return await db.One<DateTime>("SELECT simulated_at FROM application_clock WHERE singleton", null, ct);
     }
 
+    public async Task<DateTime> UtcNow(NpgsqlConnection db, NpgsqlTransaction transaction, CancellationToken ct) =>
+        IsSimulated
+            ? await db.One<DateTime>("SELECT simulated_at FROM application_clock WHERE singleton", null, ct, transaction)
+            : time.GetUtcNow().UtcDateTime;
+
     public async Task<DateTime> Advance(int minutes, CancellationToken ct)
     {
         if (!IsSimulated || !ControlsEnabled) throw RequestProblem.Missing("Clock mutation is disabled.");
