@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@fontsource-variable/geist/wght.css';
 import './styles.css';
 
 export const metadata: Metadata = { title: 'Mini-Cloud Billing Desk', description: 'Cloud infrastructure and billing administration' };

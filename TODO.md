@@ -44,6 +44,12 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 - [x] **U3 — Customer and IP workflows.** Added wallet and status management, servers, top-ups and refunds, IP pool, versioned transfers, and assignment history.
 - [x] **U4 — Demo operations.** Added logical time, manual jobs, failure controls, and views for pending provider operations and billing failures.
 
+## Admin redesign
+
+- [x] **UX1 — Workspace and responsive system.** Redesigned navigation, login, overview, and shared primitives. Checked all main routes from 320 px through 1920 px and the short landscape dialog layout.
+- [x] **UX2 — Page-specific workflows.** Redesigned fleet and customer lists, customer and server detail, IP assignment, and operations. Four Playwright cases passed, including customer and server creation, USD top-up, IP transfer, termination confirmation, asynchronous list states, and keyboard navigation.
+- [x] **UX3 — Design handover.** Updated [DESIGN.md](DESIGN.md) with per-screen design, responsive behavior, and the proposed Billing Replay feature. The production frontend build, static checks, and automated accessibility samples passed.
+
 ## Verification and handover (§§15–27, 29–31)
 
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).

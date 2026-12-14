@@ -1,37 +1,140 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FormEvent, ReactNode } from 'react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { get, mutate } from '../lib/api';
 
-export function useRead<T>(path: string, refresh?: number) {
-  return useQuery({ queryKey: [path], queryFn: ({ signal }) => get<T>(path, signal), refetchInterval: refresh });
+export function useRead<T>(path: string, refresh?: number, enabled = true) {
+  return useQuery({ queryKey: [path], queryFn: ({ signal }) => get<T>(path, signal), refetchInterval: refresh, enabled });
 }
 
 export function useAction() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ path, method = 'POST', body, key }: { path: string; method?: 'POST' | 'PUT' | 'DELETE'; body?: unknown; key?: string }) =>
-      mutate<{ id?: string } | undefined>(path, method, body, key),
-    onSuccess: () => client.invalidateQueries({ predicate: query => !String(query.queryKey[0]).startsWith('/auth/') }),
+      mutate<{ id?: string; posted?: number; processed?: number } | undefined>(path, method, body, key),
+    onSuccess: () => {
+      void client.invalidateQueries({ predicate: query => !String(query.queryKey[0]).startsWith('/auth/') });
+    },
   });
 }
 
-export function Result<T>({ query, children }: {
-  query: { isPending: boolean; error: Error | null; data?: T; refetch: () => unknown };
-  children: (data: T) => ReactNode;
+export function PageHeading({ title, description, actions, back, status }: {
+  title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; status?: ReactNode;
 }) {
-  if (query.isPending) return <p role="status">Loading…</p>;
-  if (query.error) return <p role="alert">{query.error.message} <button onClick={() => query.refetch()}>Retry</button></p>;
-  return query.data === undefined ? null : children(query.data);
+  return <header className="page-heading">
+    {back && <Link href={back.href} className="back-link"><ArrowLeft size={16} />{back.label}</Link>}
+    <div className="heading-row">
+      <div><div className="heading-title"><h1>{title}</h1>{status}</div>{description && <p>{description}</p>}</div>
+      {actions && <div className="heading-actions">{actions}</div>}
+    </div>
+  </header>;
 }
 
-export function Grid({ headers, rows, empty }: { headers: string[]; rows: ReactNode[][]; empty: string }) {
-  if (rows.length === 0) return <p className="muted">{empty}</p>;
-  return <div className="table-scroll"><table>
-    <thead><tr>{headers.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
-    <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody>
+export function Panel({ title, description, actions, children, className = '' }: {
+  title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string;
+}) {
+  const heading = useId();
+  return <section className={`panel ${className}`} aria-labelledby={heading}>
+    <header className="panel-heading">
+      <div><h2 id={heading}>{title}</h2>{description && <p>{description}</p>}</div>
+      {actions && <div className="heading-actions">{actions}</div>}
+    </header>
+    {children}
+  </section>;
+}
+
+export function IconTile({ icon: Icon, tone = 'neutral' }: { icon: LucideIcon; tone?: string }) {
+  return <span className="icon-tile" data-tone={tone} aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>;
+}
+
+export function Status({ value }: { value: string }) {
+  return <span className="status" data-status={value}>{value.replaceAll('_', ' ')}</span>;
+}
+
+export function Loading({ label = 'Loading…' }: { label?: string }) {
+  return <div className="state" role="status" aria-live="polite"><LoaderCircle className="spin" size={24} aria-hidden="true" /><strong>{label}</strong></div>;
+}
+
+export function Empty({ title, description }: { title: string; description?: string }) {
+  return <div className="state"><IconTile icon={Inbox} /><strong>{title}</strong>{description && <p>{description}</p>}</div>;
+}
+
+export function ErrorState({ error, retry, title = 'Something went wrong' }: { error: Error; retry: () => unknown; title?: string }) {
+  return <div className="state" role="alert">
+    <IconTile icon={AlertCircle} tone="danger" /><strong>{title}</strong><p>{error.message}</p>
+    <button className="button secondary" onClick={() => retry()}>Retry</button>
+  </div>;
+}
+
+export function Result<T>({ query, children, loading }: {
+  query: { isPending: boolean; error: Error | null; data?: T; refetch: () => unknown };
+  children: (data: T) => ReactNode;
+  loading?: string;
+}) {
+  if (query.isPending) return <Loading label={loading} />;
+  if (query.error && query.data === undefined) return <ErrorState error={query.error} retry={query.refetch} />;
+  if (query.data === undefined) return null;
+  return <>
+    {query.error && <div className="feedback error refresh-warning" role="alert">
+      <AlertCircle size={18} aria-hidden="true" /><span>Refresh failed. Showing the last loaded data.</span>
+      <button className="button secondary" onClick={() => query.refetch()}>Retry</button>
+    </div>}
+    {children(query.data)}
+  </>;
+}
+
+export function Grid({ headers, rows, empty, hint }: { headers: string[]; rows: ReactNode[][]; empty: string; hint?: string }) {
+  if (rows.length === 0) return <Empty title={empty} description={hint} />;
+  return <div className="data-grid"><table role="table">
+    <thead role="rowgroup"><tr role="row">{headers.map(header => <th key={header} scope="col" role="columnheader">{header}</th>)}</tr></thead>
+    <tbody role="rowgroup">{rows.map((row, index) => <tr key={index} role="row">{row.map((cell, column) =>
+      <td key={column} role="cell"><span className="cell-label" aria-hidden="true">{headers[column]}</span><div className="cell-content">{cell}</div></td>
+    )}</tr>)}</tbody>
   </table></div>;
+}
+
+export function Pagination({ page, limit, total, onPage }: { page: number; limit: number; total: number; onPage: (page: number) => void }) {
+  return <nav className="pagination" aria-label="Result pages">
+    <span>{total > (page - 1) * limit ? `${((page - 1) * limit + 1).toLocaleString()}–${Math.min(page * limit, total).toLocaleString()} of ` : ''}{total.toLocaleString()} results</span>
+    <div className="pagination-controls">
+      <button className="button secondary icon-button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft size={17} /></button>
+      <span>Page {page}</span>
+      <button className="button secondary icon-button" aria-label="Next page" disabled={page * limit >= total} onClick={() => onPage(page + 1)}><ChevronRight size={17} /></button>
+    </div>
+  </nav>;
+}
+
+export function Dialog({ title, description, close, children, busy = false }: {
+  title: string; description?: ReactNode; close: () => void; children: ReactNode; busy?: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const details = useId();
+  useEffect(() => {
+    const element = dialog.current;
+    const trigger = document.activeElement;
+    element?.showModal();
+    return () => {
+      element?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+  return <dialog ref={dialog} className="dialog" aria-labelledby={heading} aria-describedby={description ? details : undefined}
+    onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <header className="dialog-heading"><div><h2 id={heading}>{title}</h2>{description && <p id={details}>{description}</p>}</div>
+      <button autoFocus className="button ghost icon-button" aria-label="Close dialog" disabled={busy} onClick={close}><X size={20} /></button>
+    </header>
+    {children}
+  </dialog>;
+}
+
+export function ActionButton({ busy, children, className = 'button primary', ...props }: React.ComponentProps<'button'> & { busy?: boolean }) {
+  return <button className={className} {...props} disabled={busy || props.disabled} aria-busy={busy || undefined}>
+    {busy && <LoaderCircle aria-hidden="true" className="spin" size={16} />}{children}
+  </button>;
 }
 
 export function timestamp(value?: string | null) {
@@ -49,7 +152,7 @@ export function submitForm(event: FormEvent<HTMLFormElement>, fn: (data: FormDat
   fn(new FormData(event.currentTarget));
 }
 
-export function Feedback({ action }: { action: ReturnType<typeof useAction> }) {
-  if (action.isError) return <p role="alert" className="form-error">{action.error.message}</p>;
-  return action.isSuccess ? <p role="status" className="form-success">Saved.</p> : null;
+export function Feedback({ action, success = 'Saved.' }: { action: ReturnType<typeof useAction>; success?: string }) {
+  if (action.isError) return <p role="alert" className="feedback error"><AlertCircle size={18} />{action.error.message}</p>;
+  return action.isSuccess ? <p role="status" className="feedback success"><CheckCircle2 size={18} />{success}</p> : null;
 }

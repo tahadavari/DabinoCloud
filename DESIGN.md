@@ -48,6 +48,26 @@ Serialize processing by resource with a PostgreSQL row lock and a shared invento
 - Validate allowlisted query parameters and disallow duplicate scalars. Use bounded pagination, validated sort/filter/date values, and RFC 9457 Problem Details for caller errors.
 - Canonicalize list state into the URL, key TanStack Query by the full canonical state, forward cancellation to the transport, and render only the active key. Test with an older request that completes after the new one and ignores cancellation.
 
+## Admin experience
+
+The desk uses Geist for interface text, tabular figures for billing, and monospaced IP addresses and identifiers. White work surfaces sit on a cool neutral canvas. Cobalt marks primary actions and the current navigation location. Green, amber, and red communicate outcomes alongside text labels. A dark server-fleet panel gives Overview a focal point and shows counts from the API. The IP gauge uses the assigned share of the real pool.
+
+| Screen | Information and actions |
+| --- | --- |
+| Sign in | Place credentials first in a short form with a reveal control. Demo environments offer explicit role presets that fill the form. |
+| Overview | Elevate running servers and IP capacity. Show customer count, operational queues, then the latest wallet movements. The role determines whether operational metrics navigate to job controls. |
+| Servers | Put server creation above the inventory. Keep search, filters, sort, and pagination in the URL. Give loading, failure, empty, and results distinct treatments. |
+| Server detail | Put the observed status next to the server name. Keep lifecycle times, assignments, billing, and provider operations in separate sections. Confirm termination before submitting. |
+| Customers | Provide a searchable directory and independent status chips. Place wallet balance and actions next to current status on the detail page, then show the ledger and associated servers. |
+| IP pool | Use assignment counts and address search to narrow the list. Keep assignment history linkable. Present destination and release choices in a dialog and explain the billing consequence where staff make the change. |
+| Operations | Separate the clock and manual jobs from queue and failure data. Place fault injection after operational records and show it in demo mode. |
+
+Desktop navigation stays visible at the sides of the workspace. At 960 px and below, routes use a five-item bottom bar with safe-area padding and the content uses a compact top bar. At 660 px and below, inventory tables reflow into labeled records and split panels stack. Wide content uses a maximum width while search and action rows wrap without horizontal page scrolling. Controls retain a minimum 44 px height, visible focus, explicit labels, and reduced-motion behavior. Native dialogs keep focus inside, support Escape, and restore focus to the opener. Pending mutations keep their form open and show action-specific feedback. Wallet forms accept USD and convert decimal input to integer cents using `BigInt` before submission.
+
+### Proposed feature · Billing Replay
+
+Open **Replay charge** from a ledger entry to synchronize server uptime, IP assignments, and purchased windows on a single UTC timeline. Selecting a window would show its historical payer, applied rate, resulting debit, and the reason a transfer did or did not change the payer. For a support dispute, a shareable internal link could open the same resource and time window. The first version would be read-only and use the stored billing hour, source assignment, and ledger entry as evidence. Test it against a cross-customer IP move and delayed provider reconciliation.
+
 ## Verification evidence
 
 Prove financial uniqueness, crash recovery, and transfer conflicts on real PostgreSQL. Test deterministic before-apply and after-apply failures against the provider’s persisted state. Use frontend component tests and Playwright for URLs, late responses, role paths, and admin flows. Capture actual commands and outcomes in the matrix and regression evidence. Publish diagrams and slides against implemented flows.

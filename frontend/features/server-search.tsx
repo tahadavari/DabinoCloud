@@ -1,10 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Search, Server, SlidersHorizontal, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { get } from '../lib/api';
+import { ErrorState, Grid, IconTile, Loading, Pagination, Status, timestamp } from './common';
 
 export interface ServerRow {
   id: string;
@@ -42,14 +44,20 @@ export function ServerSearch({ customers }: { customers: { id: string; name: str
   const params = useSearchParams();
   const query = canonicalServerSearch(params);
   const results = useServerResults(query, (search, signal) => get(`/servers?${search}`, signal));
+  const selectedCustomer = params.get('customerId');
+  const hasFilters = Boolean(params.get('q') || params.get('status') || selectedCustomer || params.get('sort') || params.get('direction'));
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget)) {
-      if (typeof value === 'string' && value.trim()) next.set(key, value.trim());
+      if (typeof value !== 'string' || !value.trim()) continue;
+      if ((key === 'sort' && value === 'createdAt') || (key === 'direction' && value === 'desc')) continue;
+      next.set(key, value.trim());
     }
-    router.push(`/servers?${next}`);
+    const limit = params.get('limit');
+    if (limit) next.set('limit', limit);
+    router.push(next.size ? `/servers?${next}` : '/servers');
   }
 
   function go(page: number) {
@@ -59,35 +67,36 @@ export function ServerSearch({ customers }: { customers: { id: string; name: str
   }
 
   return <>
-    <form className="filters" key={query} onSubmit={filter}>
-      <label>Search <input name="q" placeholder="Server name" defaultValue={params.get('q') ?? ''} maxLength={120} /></label>
-      <label>Status <select name="status" defaultValue={params.get('status') ?? ''}>
-        <option value="">All statuses</option>{statuses.map(status => <option key={status}>{status}</option>)}
+    <form className="form-grid server-toolbar" key={query} onSubmit={filter}>
+      <label className="server-search-field">Search<span className="input-icon"><Search size={17} aria-hidden="true" /><input name="q" placeholder="Server name" defaultValue={params.get('q') ?? ''} maxLength={120} /></span></label>
+      <label>Status<select name="status" defaultValue={params.get('status') ?? ''}>
+        <option value="">All statuses</option>{statuses.map(status => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
       </select></label>
-      <label>Customer <select name="customerId" defaultValue={params.get('customerId') ?? ''}>
-        <option value="">All customers</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+      <label>Customer<select name="customerId" defaultValue={selectedCustomer ?? ''}>
+        <option value="">All customers</option>
+        {selectedCustomer && !customers.some(customer => customer.id === selectedCustomer) && <option value={selectedCustomer}>Selected customer</option>}
+        {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
       </select></label>
-      <label>Sort by <select name="sort" defaultValue={params.get('sort') ?? 'createdAt'}>
+      <label>Sort by<select name="sort" defaultValue={params.get('sort') ?? 'createdAt'}>
         <option value="createdAt">Created</option><option value="name">Name</option><option value="status">Status</option>
       </select></label>
-      <label>Direction <select name="direction" defaultValue={params.get('direction') ?? 'desc'}>
+      <label>Direction<select name="direction" defaultValue={params.get('direction') ?? 'desc'}>
         <option value="desc">Descending</option><option value="asc">Ascending</option>
       </select></label>
-      <button>Apply</button>
+      <div className="toolbar-actions"><button className="button secondary"><SlidersHorizontal size={16} />Apply</button>
+        {hasFilters && <Link className="button ghost icon-button" href="/servers" aria-label="Clear filters" title="Clear filters"><X size={18} /></Link>}</div>
     </form>
-    {results.isPending ? <p role="status">Loading servers…</p> : results.isError ?
-      <p role="alert">Could not load servers. {results.error.message} <button onClick={() => results.refetch()}>Retry</button></p> :
+    {results.isPending ? <Loading label="Loading servers…" /> : results.isError ?
+      <ErrorState title="Could not load servers" error={results.error} retry={results.refetch} /> :
       <>
-        {results.data.items.length === 0 ? <p>No matching servers.</p> : <div className="table-scroll"><table>
-          <thead><tr><th scope="col">Server</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">IPs</th><th scope="col">Created (UTC)</th></tr></thead>
-          <tbody>{results.data.items.map(server => <tr key={server.id}>
-            <td><Link href={`/servers/${server.id}`}>{server.name}</Link></td><td><Link href={`/customers/${server.customerId}`}>{server.customerName}</Link></td>
-            <td><span data-status={server.status} className="status">{server.status}</span></td><td>{server.ipCount}</td><td>{new Date(server.createdAt).toISOString().slice(0, 16).replace('T', ' ')}</td>
-          </tr>)}</tbody>
-        </table></div>}
-        <div className="pagination"><button onClick={() => go(results.data.page - 1)} disabled={results.data.page <= 1}>Previous</button>
-          <span>Page {results.data.page} · {results.data.total} results</span>
-          <button onClick={() => go(results.data.page + 1)} disabled={results.data.page * results.data.limit >= results.data.total}>Next</button></div>
+        <Grid headers={['Server', 'Customer', 'Status', 'IPs', 'Created (UTC)']} empty={hasFilters ? 'No matching servers.' : 'No servers yet.'}
+          hint={hasFilters ? 'Try changing the search or clearing your filters.' : undefined}
+          rows={results.data.items.map(server => [
+            <Link className="resource-link" key={server.id} href={`/servers/${server.id}`}><IconTile icon={Server} /><strong>{server.name}</strong></Link>,
+            <Link key={server.customerId} href={`/customers/${server.customerId}`}>{server.customerName}</Link>,
+            <Status key="status" value={server.status} />, server.ipCount, timestamp(server.createdAt),
+          ])} />
+        {(results.data.total > 0 || results.data.page > 1) && <Pagination {...results.data} onPage={go} />}
       </>}
   </>;
 }

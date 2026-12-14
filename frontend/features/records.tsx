@@ -1,178 +1,244 @@
 'use client';
 
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Network, Plus, Search, Server, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
-import { Feedback, Grid, Result, minor, submitForm, timestamp, useAction, useRead } from './common';
-import { PageResult, ServerRow, ServerSearch } from './server-search';
+import { useDeferredValue, useRef, useState } from 'react';
+import { ActionButton, Dialog, Feedback, Grid, IconTile, PageHeading, Pagination, Panel, Result, Status,
+  minor, submitForm, timestamp, useAction, useRead } from './common';
+import { type PageResult, type ServerRow, ServerSearch } from './server-search';
 
-export interface Customer { id: string; email: string; name: string; statuses: string[]; balance: string }
-interface Ledger { id: string; amount: string; kind: string; occurredAt: string; note?: string; resourceId?: string }
-interface Address { id: string; address: string; version: string; serverId?: string; serverName?: string; customerName?: string }
-interface Assignment {
-  id?: string; ipId: string; address: string; version: string; startsAt: string; endsAt?: string;
-  serverId?: string; serverName?: string; customerName?: string;
-}
+interface Customer { id: string; email: string; name: string; statuses: string[]; balance: string }
+interface Ledger { id: string; amount: string; kind: string; occurredAt: string; note?: string }
+interface Assignment { ipId: string; address: string; version: string; startsAt: string; endsAt?: string }
 interface Hour { resourceKind: string; price: string; hourStart: string; hourEnd: string; ledgerEntryId: string }
 interface Operation { id: string; action: string; status: string; attempts: number; lastError?: string }
 
 export function ServersPage({ manage }: { manage: boolean }) {
   const customers = useRead<PageResult<Customer>>('/customers?limit=100');
-  const action = useAction();
-  const requestKey = useRef<string | undefined>(undefined);
-  const router = useRouter();
-
+  const [create, setCreate] = useState(false);
   return <>
-    <h1>Servers</h1>
-    {manage && <details className="card"><summary>Create a server</summary>
-      <form className="filters" onChange={() => { requestKey.current = undefined; }} onSubmit={event => submitForm(event, data => {
-        requestKey.current ??= crypto.randomUUID();
-        action.mutate({ path: '/servers', body: { name: data.get('name'), customerId: data.get('customer') }, key: requestKey.current },
-          { onSuccess: response => { requestKey.current = undefined; if (response?.id) router.push(`/servers/${response.id}`); } });
-      })}>
-        <label>Server name <input name="name" required maxLength={120} /></label>
-        <label>Customer <select name="customer" required defaultValue=""><option value="">Select customer</option>
-          {customers.data?.items.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label>
-        <button disabled={action.isPending}>Create server</button>
-      </form><Feedback action={action} />
-    </details>}
-    <div className="card"><ServerSearch customers={customers.data?.items ?? []} /></div>
+    <PageHeading title="Servers" description="Provision, find, and inspect cloud servers."
+      actions={manage && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} />Create server</button>} />
+    <Panel title="Server inventory" className="table-panel"><ServerSearch customers={customers.data?.items ?? []} /></Panel>
+    {create && <CreateServer close={() => setCreate(false)} />}
   </>;
+}
+
+function CreateServer({ close }: { close: () => void }) {
+  const action = useAction();
+  const key = useRef<string | undefined>(undefined);
+  const router = useRouter();
+  const [customerSearch, setCustomerSearch] = useState('');
+  const deferred = useDeferredValue(customerSearch.trim());
+  const customers = useRead<PageResult<Customer>>(`/customers?limit=20&q=${encodeURIComponent(deferred)}`);
+  const available = customers.data?.items ?? [];
+  return <Dialog title="Create server" description="A primary IP is reserved automatically when you submit." close={close} busy={action.isPending}>
+    <form className="dialog-form form-stack" onChange={event => {
+      if (event.target instanceof HTMLElement && event.target.id !== 'create-customer-search') key.current = undefined;
+    }} onSubmit={event => submitForm(event, data => {
+      key.current ??= crypto.randomUUID();
+      action.mutate({ path: '/servers', body: { name: data.get('name'), customerId: data.get('customer') }, key: key.current },
+        { onSuccess: response => { close(); if (response?.id) router.push(`/servers/${response.id}`); } });
+    })}>
+      <label>Server name<input name="name" required maxLength={120} placeholder="e.g. web-production" /></label>
+      <label>Find a customer<input id="create-customer-search" type="search" maxLength={120} placeholder="Name or email"
+        value={customerSearch} onChange={event => setCustomerSearch(event.target.value)} /></label>
+      <label>Customer<select key={deferred} name="customer" defaultValue="" required disabled={available.length === 0}>
+        <option value="">{customers.isPending ? 'Finding customers…' : 'Select a customer'}</option>
+        {available.map(customer => <option key={customer.id} value={customer.id}>{customer.name} · {customer.email}</option>)}
+      </select></label>
+      {customers.error && <p className="feedback error" role="alert">{customers.error.message} <button type="button" className="button secondary" onClick={() => customers.refetch()}>Retry</button></p>}
+      {customers.data && available.length === 0 && <p className="field-hint">{deferred ? 'No matching customers.' : 'Create a customer before provisioning a server.'}</p>}
+      <Feedback action={action} />
+      <div className="dialog-actions"><button type="button" className="button secondary" disabled={action.isPending} onClick={close}>Cancel</button>
+        <ActionButton busy={action.isPending} disabled={!available.length || customerSearch.trim() !== deferred}>Create server</ActionButton></div>
+    </form>
+  </Dialog>;
 }
 
 export function CustomersPage({ manage }: { manage: boolean }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [create, setCreate] = useState(false);
   const query = useRead<PageResult<Customer>>(`/customers?q=${encodeURIComponent(search)}&page=${page}`);
-  const action = useAction();
   return <>
-    <h1>Customers</h1>
-    {manage && <details className="card"><summary>Create a customer</summary>
-      <form className="filters" onSubmit={e => submitForm(e, data => action.mutate({ path: '/customers', body: { name: data.get('name'), email: data.get('email') } }))}>
-        <label>Name <input name="name" required maxLength={120} /></label>
-        <label>Email <input name="email" type="email" required maxLength={254} /></label>
-        <button disabled={action.isPending}>Create customer</button>
-      </form><Feedback action={action} />
-    </details>}
-    <div className="card">
-      <form className="filters" onSubmit={e => submitForm(e, data => { setSearch(String(data.get('q'))); setPage(1); })}>
-        <label>Search customers <input name="q" maxLength={120} /></label><button>Search</button>
+    <PageHeading title="Customers" description="Find customer accounts, wallet balances, and assigned statuses."
+      actions={manage && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} />Create customer</button>} />
+    <Panel title="Customer directory" className="table-panel">
+      <form className="form-grid search-toolbar" key={search} onSubmit={event => submitForm(event, data => { setSearch(String(data.get('q')).trim()); setPage(1); })}>
+        <label>Search customers<span className="input-icon"><Search size={17} aria-hidden="true" /><input name="q" type="search" placeholder="Name or email" maxLength={120} defaultValue={search} /></span></label>
+        <button className="button secondary">Search</button>
+        {search && <button type="button" className="button ghost" onClick={() => { setSearch(''); setPage(1); }}>Clear</button>}
       </form>
-      <Result query={query}>{result => <>
-        <Grid headers={['Customer', 'Email', 'Statuses']} empty="No matching customers." rows={result.items.map(customer => [
-          <Link key={customer.id} href={`/customers/${customer.id}`}>{customer.name}</Link>, customer.email, customer.statuses.join(', ') || '—',
+      <Result query={query} loading="Loading customers…">{result => <>
+        <Grid headers={['Customer', 'Email address', 'Statuses']} empty={search ? 'No matching customers.' : 'No customers yet.'} rows={result.items.map(customer => [
+          <Link className="resource-link" key={customer.id} href={`/customers/${customer.id}`}><IconTile icon={Users} /><strong>{customer.name}</strong></Link>,
+          customer.email, <StatusGroup key="status" statuses={customer.statuses} />,
         ])} />
-        <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <span>{result.total} results</span>
-          <button disabled={page * result.limit >= result.total} onClick={() => setPage(page + 1)}>Next</button></div>
+        {(result.total > 0 || result.page > 1) && <Pagination {...result} onPage={setPage} />}
       </>}</Result>
-    </div>
+    </Panel>
+    {create && <CreateCustomer close={() => setCreate(false)} />}
   </>;
 }
 
-function Payment({ id, entries, refund }: { id: string; entries: Ledger[]; refund: boolean }) {
+function CreateCustomer({ close }: { close: () => void }) {
+  const action = useAction();
+  const router = useRouter();
+  return <Dialog title="Create customer" close={close} busy={action.isPending}>
+    <form className="dialog-form form-stack" onSubmit={event => submitForm(event, data => action.mutate({
+      path: '/customers', body: { name: data.get('name'), email: data.get('email') },
+    }, { onSuccess: response => { close(); if (response?.id) router.push(`/customers/${response.id}`); } }))}>
+      <label>Name<input name="name" autoComplete="name" required maxLength={120} /></label>
+      <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+      <Feedback action={action} />
+      <div className="dialog-actions"><button type="button" className="button secondary" disabled={action.isPending} onClick={close}>Cancel</button>
+        <ActionButton busy={action.isPending}>Create customer</ActionButton></div>
+    </form>
+  </Dialog>;
+}
+
+const customerStatuses = ['active', 'verified', 'flagged', 'suspended'];
+
+function StatusGroup({ statuses }: { statuses: string[] }) {
+  return statuses.length ? <div className="status-group">{statuses.map(value => <Status key={value} value={value} />)}</div> : <span className="muted">None</span>;
+}
+
+function CustomerStatuses({ customer, manage }: { customer: Customer; manage: boolean }) {
+  const action = useAction();
+  return <Panel title="Customer statuses">
+    <div className="panel-body form-stack">
+      {manage ? <div className="status-group">{customerStatuses.map(status => {
+        const exists = customer.statuses.includes(status);
+        return <button className="button status-button" key={status} aria-pressed={exists} disabled={action.isPending}
+          onClick={() => action.mutate({ path: `/customers/${customer.id}/statuses/${status}`, method: exists ? 'DELETE' : 'PUT' })}>{status}</button>;
+      })}</div> : <StatusGroup statuses={customer.statuses} />}
+      <Feedback action={action} success="Customer statuses updated." />
+    </div>
+  </Panel>;
+}
+
+function Payment({ id, entries, refund, close, onSuccess }: { id: string; entries: Ledger[]; refund: boolean; close: () => void; onSuccess: () => void }) {
   const action = useAction();
   const key = useRef<string | undefined>(undefined);
-  return <form className="filters" onChange={() => { key.current = undefined; }} onSubmit={e => submitForm(e, data => {
-    key.current ??= crypto.randomUUID();
-    action.mutate({ path: `/customers/${id}/${refund ? 'refunds' : 'top-ups'}`, key: key.current,
-      body: { amount: String(data.get('amount')), originalEntryId: data.get('original') || null, note: data.get('note') || null },
-    }, { onSuccess: () => { key.current = undefined; } });
-  })}>
-    {refund && <label>Charge <select name="original" required defaultValue=""><option value="">Select charge</option>
-      {entries.filter(entry => entry.kind.endsWith('_charge')).map(entry => <option key={entry.id} value={entry.id}>
-        {entry.kind.replace('_', ' ')} · {minor(entry.amount)} · {timestamp(entry.occurredAt)}
-      </option>)}</select></label>}
-    <label>Amount in cents <input name="amount" inputMode="numeric" pattern="[1-9][0-9]{0,18}" required /></label>
-    <label>Note <input name="note" maxLength={300} /></label>
-    <button disabled={action.isPending}>{refund ? 'Issue refund' : 'Top up'}</button><Feedback action={action} />
-  </form>;
+  const [amountError, setAmountError] = useState('');
+  const title = refund ? 'Refund a charge' : 'Top up wallet';
+  return <Dialog title={title} description={refund ? 'The refund is recorded as a credit against the original charge.' : 'The top-up is recorded as a credit to this wallet.'}
+    close={close} busy={action.isPending}>
+    <form className="dialog-form form-stack" onChange={() => { key.current = undefined; setAmountError(''); }} onSubmit={event => submitForm(event, data => {
+      const [dollars, cents = ''] = String(data.get('amount')).split('.');
+      const amount = BigInt(dollars) * 100n + BigInt(cents.padEnd(2, '0'));
+      if (amount <= 0 || amount > 9_223_372_036_854_775_807n) { setAmountError('Enter a positive amount within the supported range.'); return; }
+      key.current ??= crypto.randomUUID();
+      action.mutate({ path: `/customers/${id}/${refund ? 'refunds' : 'top-ups'}`, key: key.current,
+        body: { amount: amount.toString(), originalEntryId: data.get('original') || null, note: data.get('note') || null },
+      }, { onSuccess });
+    })}>
+      {refund && <label>Charge<select name="original" required defaultValue=""><option value="">Select a charge</option>
+        {entries.map(entry => <option key={entry.id} value={entry.id}>{entry.kind.replaceAll('_', ' ')} · {minor(entry.amount)} · {timestamp(entry.occurredAt)}</option>)}
+      </select></label>}
+      <label>Amount (USD)<input name="amount" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" maxLength={20} required placeholder="0.00"
+        aria-invalid={Boolean(amountError)} aria-describedby={amountError ? 'amount-error' : undefined} /></label>
+      {amountError && <p id="amount-error" role="alert" className="feedback error">{amountError}</p>}
+      <label>Note <span className="field-hint">Optional</span><textarea name="note" rows={3} maxLength={300} /></label>
+      <Feedback action={action} />
+      <div className="dialog-actions"><button type="button" className="button secondary" disabled={action.isPending} onClick={close}>Cancel</button>
+        <ActionButton busy={action.isPending}>{refund ? 'Issue refund' : 'Top up wallet'}</ActionButton></div>
+    </form>
+  </Dialog>;
 }
 
 export function CustomerPage({ id, manage, owner }: { id: string; manage: boolean; owner: boolean }) {
   const query = useRead<Customer>(`/customers/${id}`);
   const ledger = useRead<Ledger[]>(`/customers/${id}/ledger`);
   const servers = useRead<PageResult<ServerRow>>(`/servers?customerId=${id}&limit=100`);
-  const action = useAction();
-  return <Result query={query}>{customer => <>
-    <p><Link href="/customers">‹ Customers</Link></p><h1>{customer.name}</h1><p className="muted">{customer.email}</p>
-    <section className="card"><h2>Wallet</h2><p className="balance">{minor(customer.balance)}</p>
-      {owner && <><details><summary>Top up wallet</summary><Payment id={id} entries={[]} refund={false} /></details>
-        <details><summary>Refund a charge</summary><Payment id={id} entries={ledger.data ?? []} refund /></details></>}
-    </section>
-    <section className="card"><h2>Customer statuses</h2><p>{customer.statuses.join(', ') || 'No assigned statuses.'}</p>
-      {manage && <div className="cluster">{['active', 'verified', 'flagged', 'suspended'].map(status => {
-        const exists = customer.statuses.includes(status);
-        return <button key={status} disabled={action.isPending} onClick={() => action.mutate({ path: `/customers/${id}/statuses/${status}`, method: exists ? 'DELETE' : 'PUT' })}>
-          {exists ? 'Remove' : 'Add'} {status}</button>;
-      })}</div>}<Feedback action={action} />
-    </section>
-    <section className="card"><h2>Money movements</h2><Result query={ledger}>{entries =>
-      <Grid headers={['Type', 'Amount', 'Time (UTC)', 'Note']} empty="No wallet entries." rows={entries.map(entry => [
-        entry.kind.replace('_', ' '), minor(entry.amount), timestamp(entry.occurredAt), entry.note || '—',
-      ])} />}</Result></section>
-    <section className="card"><h2>Servers</h2><Result query={servers}>{result =>
-      <Grid headers={['Name', 'Status']} empty="This customer has no servers." rows={result.items.map(server => [
-        <Link key={server.id} href={`/servers/${server.id}`}>{server.name}</Link>, server.status,
-      ])} />}</Result></section>
+  const [payment, setPayment] = useState<'top-up' | 'refund' | null>(null);
+  const [notice, setNotice] = useState('');
+  const charges = ledger.data?.filter(entry => entry.kind.endsWith('_charge')) ?? [];
+  return <Result query={query} loading="Loading customer…">{customer => <>
+    <PageHeading title={customer.name} description={customer.email} back={{ href: '/customers', label: 'Customers' }} />
+    <div className="page-stack">
+      <div className="detail-pair">
+        <Panel title="Wallet balance" className="wallet-panel" actions={<IconTile icon={Wallet} tone="blue" />}>
+          <div className="panel-body form-stack"><strong className="balance">{minor(customer.balance)}</strong>
+            {owner && <div className="button-group"><button className="button primary" onClick={() => setPayment('top-up')}><Plus size={17} />Top up wallet</button>
+              {charges.length > 0 && <button className="button secondary" onClick={() => setPayment('refund')}>Refund a charge</button>}</div>}
+            {notice && <p role="status" className="feedback success"><CheckCircle2 size={18} />{notice}</p>}
+          </div>
+        </Panel>
+        <CustomerStatuses customer={customer} manage={manage} />
+      </div>
+      <Panel title="Money movements" className="table-panel">
+        <Result query={ledger} loading="Loading money movements…">{entries => <Grid headers={['Type', 'Amount', 'Time (UTC)', 'Note']} empty="No wallet entries."
+          rows={entries.map(entry => {
+            const debit = entry.amount.startsWith('-');
+            return [<span className="movement" key={entry.id}><IconTile icon={debit ? ArrowUpRight : ArrowDownLeft} tone={debit ? 'neutral' : 'green'} />{entry.kind.replaceAll('_', ' ')}</span>,
+              <span className={debit ? 'amount' : 'amount credit'} key="amount">{minor(entry.amount)}</span>, timestamp(entry.occurredAt), entry.note || '—'];
+          })} />}</Result>
+      </Panel>
+      <Panel title="Servers" className="table-panel" actions={<Link className="button secondary" href={`/servers?customerId=${id}`}>Open in inventory</Link>}>
+        <Result query={servers} loading="Loading customer servers…">{result => <Grid headers={['Server', 'Status']} empty="This customer has no servers."
+          rows={result.items.map(server => [<Link className="resource-link" key={server.id} href={`/servers/${server.id}`}><IconTile icon={Server} /><strong>{server.name}</strong></Link>, <Status key="status" value={server.status} />])} />}</Result>
+      </Panel>
+    </div>
+    {payment && <Payment id={id} entries={charges} refund={payment === 'refund'} close={() => setPayment(null)} onSuccess={() => {
+      setNotice(payment === 'refund' ? 'Refund issued.' : 'Wallet topped up.');
+      setPayment(null);
+    }} />}
   </>}</Result>;
 }
 
 export function ServerPage({ id, manage }: { id: string; manage: boolean }) {
   const query = useRead<{ server: ServerRow; assignments: Assignment[]; billing: Hour[]; operations: Operation[] }>(`/servers/${id}`, 2500);
-  const action = useAction();
-  return <Result query={query}>{detail => <>
-    <p><Link href="/servers">‹ Servers</Link></p><h1>{detail.server.name}</h1>
-    <section className="card"><h2>Lifecycle</h2><dl className="cluster">
-      <div><dt>Customer</dt><dd><Link href={`/customers/${detail.server.customerId}`}>{detail.server.customerName}</Link></dd></div>
-      <div><dt>Status</dt><dd><span className="status" data-status={detail.server.status}>{detail.server.status}</span></dd></div>
-      <div><dt>Running (UTC)</dt><dd>{timestamp(detail.server.runningAt)}</dd></div>
-      <div><dt>Stopped (UTC)</dt><dd>{timestamp(detail.server.stoppedAt)}</dd></div>
-    </dl>
-    {manage && detail.server.desiredStatus === 'running' && <button className="danger" disabled={action.isPending}
-      onClick={() => { if (window.confirm(`Terminate ${detail.server.name}?`)) action.mutate({ path: `/servers/${id}/terminate` }); }}>Terminate server</button>}
-    <Feedback action={action} /></section>
-    <section className="card"><h2>IP assignments</h2>
-      {manage && detail.server.status === 'running' && <div className="cluster"><button disabled={action.isPending}
-        onClick={() => action.mutate({ path: `/servers/${id}/ips` })}>Allocate extra IP</button><Link href="/ips">Move or release IP</Link></div>}
-      <Grid headers={['Address', 'Assigned (UTC)', 'Released (UTC)']} empty="No IP assignments." rows={detail.assignments.map(item => [
-        <Link key={item.ipId} href={`/ips?ip=${item.ipId}`}>{item.address}</Link>, timestamp(item.startsAt), item.endsAt ? timestamp(item.endsAt) : 'Current',
-      ])} />
-    </section>
-    <section className="card"><h2>Billing history</h2><Grid headers={['Resource', 'Price', 'Start (UTC)', 'End (UTC)']}
-      empty="No usage charges." rows={detail.billing.map(item => [item.resourceKind, minor(item.price), timestamp(item.hourStart), timestamp(item.hourEnd)])} /></section>
-    <section className="card"><h2>Infrastructure operations</h2><Grid headers={['Action', 'Status', 'Attempts', 'Latest error']}
-      empty="No infrastructure operations." rows={detail.operations.map(item => [item.action, item.status, item.attempts, item.lastError ?? '—'])} /></section>
+  const allocate = useAction();
+  const [terminate, setTerminate] = useState(false);
+  const [terminationRequested, setTerminationRequested] = useState(false);
+  return <Result query={query} loading="Loading server…">{({ server, assignments, billing, operations }) => <>
+    <PageHeading title={server.name} status={<Status value={server.status} />} description={<Link href={`/customers/${server.customerId}`}>{server.customerName}</Link>}
+      back={{ href: '/servers', label: 'Servers' }} actions={manage && server.desiredStatus === 'running' &&
+        <button className="button danger-outline" onClick={() => setTerminate(true)}>Terminate server</button>} />
+    <div className="page-stack">
+      {terminationRequested && server.status !== 'terminated' && <p role="status" className="feedback success"><CheckCircle2 size={18} />Termination requested.</p>}
+      <Panel title="Lifecycle" className="lifecycle-panel">
+        <dl className="facts panel-body">
+          <div><dt>Created (UTC)</dt><dd>{timestamp(server.createdAt)}</dd></div>
+          <div><dt>Running since (UTC)</dt><dd>{timestamp(server.runningAt)}</dd></div>
+          <div><dt>Stopped (UTC)</dt><dd>{timestamp(server.stoppedAt)}</dd></div>
+        </dl>
+      </Panel>
+      <Panel title="IP assignments" className="table-panel" actions={manage && server.status === 'running' &&
+        <ActionButton className="button secondary" busy={allocate.isPending} onClick={() => allocate.mutate({ path: `/servers/${id}/ips` })}><Plus size={17} />Allocate extra IP</ActionButton>}>
+        <div className="panel-feedback"><Feedback action={allocate} success="IP address allocated." /></div>
+        <Grid headers={['Address', 'Assigned (UTC)', 'Released (UTC)']} empty="No IP assignments." rows={assignments.map(item => [
+          <Link className="resource-link mono" key={`${item.ipId}-${item.version}`} href={`/ips?ip=${item.ipId}`}><IconTile icon={Network} />{item.address}</Link>,
+          timestamp(item.startsAt), item.endsAt ? timestamp(item.endsAt) : <Status key="status" value="current" />,
+        ])} />
+      </Panel>
+      <Panel title="Billing history" className="table-panel">
+        <Grid headers={['Resource', 'Price', 'Start (UTC)', 'End (UTC)']} empty="No usage charges."
+          rows={billing.map(item => [item.resourceKind === 'ip' ? 'IP address' : 'Server', minor(item.price), timestamp(item.hourStart), timestamp(item.hourEnd)])} />
+      </Panel>
+      <Panel title="Infrastructure operations" className="table-panel">
+        <Grid headers={['Action', 'Status', 'Attempts', 'Latest error']} empty="No infrastructure operations."
+          rows={operations.map(item => [item.action, <Status key={item.id} value={item.status} />, item.attempts, item.lastError ?? '—'])} />
+      </Panel>
+    </div>
+    {terminate && <TerminateServer server={server} close={() => setTerminate(false)} onSuccess={() => {
+      setTerminationRequested(true);
+      setTerminate(false);
+    }} />}
   </>}</Result>;
 }
 
-function Transfer({ ip, servers }: { ip: Address; servers: ServerRow[] }) {
+function TerminateServer({ server, close, onSuccess }: { server: ServerRow; close: () => void; onSuccess: () => void }) {
   const action = useAction();
-  return <form className="inline-form" onSubmit={e => submitForm(e, data => action.mutate({ path: `/ips/${ip.id}/assignment`, method: 'PUT',
-    body: { serverId: data.get('destination') || null, expectedVersion: ip.version },
-  }))}>
-    <label>Destination for {ip.address} <select name="destination" defaultValue=""><option value="">Return to pool</option>
-      {servers.filter(server => server.id !== ip.serverId).map(server => <option key={server.id} value={server.id}>{server.name} · {server.customerName}</option>)}
-    </select></label><button disabled={action.isPending}>Apply</button><Feedback action={action} />
-  </form>;
-}
-
-export function IpPool({ manage, selected }: { manage: boolean; selected: string | null }) {
-  const addresses = useRead<Address[]>('/ips');
-  const servers = useRead<PageResult<ServerRow>>('/servers?status=running&limit=100');
-  return <><h1>IP pool</h1>
-    <p className="muted">A transfer keeps the current purchased hour with its original payer. The new payer starts with the next billable hour.</p>
-    {selected && <section className="card"><h2>Assignment history</h2><IpHistory id={selected} /></section>}
-    <section className="card"><Result query={addresses}>{items => <Grid headers={['Address', 'Server', 'Customer', ...(manage ? ['Assignment'] : [])]}
-      empty="No IPs in the pool." rows={items.map(ip => [
-        <Link key={ip.id} href={`/ips?ip=${ip.id}`}>{ip.address}</Link>, ip.serverName ?? 'Available', ip.customerName ?? '—',
-        ...(manage ? [<Transfer key={`${ip.id}-${ip.version}`} ip={ip} servers={servers.data?.items ?? []} />] : []),
-      ])} />}</Result></section>
-  </>;
-}
-
-function IpHistory({ id }: { id: string }) {
-  const history = useRead<Assignment[]>(`/ips/${id}/history`);
-  return <Result query={history}>{rows => <Grid headers={['Server', 'Customer', 'Assigned (UTC)', 'Released (UTC)', 'Version']}
-    empty="This IP has no assignment history." rows={rows.map(row => [row.serverName, row.customerName, timestamp(row.startsAt), timestamp(row.endsAt), row.version])} />}</Result>;
+  return <Dialog title={`Terminate ${server.name}?`} description="The provider will stop this server. Its usage history stays in the billing desk, and its IPs return to the pool once termination is confirmed."
+    close={close} busy={action.isPending}>
+    <div className="dialog-form form-stack">
+      <Feedback action={action} />
+      <div className="dialog-actions"><button className="button secondary" disabled={action.isPending} onClick={close}>Cancel</button>
+        <ActionButton className="button danger" busy={action.isPending} onClick={() => action.mutate({ path: `/servers/${server.id}/terminate` }, { onSuccess })}>Terminate server</ActionButton></div>
+    </div>
+  </Dialog>;
 }
