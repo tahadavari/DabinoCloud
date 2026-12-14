@@ -1,0 +1,111 @@
+Skip to content
+Task - Full Stack Engineer - 2026 - 10
+Email attachment
+
+Your name
+Your email
+Full-Stack Developer Take-Home: Mini-Cloud Billing Desk
+The story
+You are building the billing back office of a small cloud provider.
+
+Customers keep money in a wallet, launch servers, attach IP addresses to them and pay by the hour. Support staff manage everything from an admin panel. The servers come from a separate infrastructure service that is slow and unreliable: sometimes it fails, and sometimes it says it failed when it actually succeeded.
+
+The features are not the hard part. What we care about is how your system behaves when things go wrong: a job runs twice, a request is retried, a response arrives late, a service gives a wrong answer. That is our daily work, and this task is a small copy of it.
+
+Ground rules
+Time: about one working day for the code, plus a few hours for the presentation. A smaller system that is correct beats a bigger one that is not.
+Stack: your choice of backend language and frontend framework. Use a relational database.
+Local only: the whole system starts with one command on a clean machine. No cloud accounts, API keys, payment providers, mail servers or any other external service.
+Testable time: billing depends on time, so the system must let us move its clock forward on demand. All billing logic uses that clock.
+Money is stored and calculated as integers. All times are UTC.
+AI tools are allowed. In the follow-up call you will explain and change your code live, so make sure you understand all of it.
+What you build
+1. A fake infrastructure service
+A small, separate service that pretends to create, stop and delete servers. It is the only "infrastructure" in the task. It should be:
+
+slow: creating a server takes a few seconds before it is ready;
+unreliable: a configurable share of calls fail without doing anything;
+dishonest: a configurable share of calls report an error even though the action happened.
+Your main application must stay correct while this service misbehaves.
+
+2. The billing application
+Customers and wallets. A balance is the result of a history of money movements (top-ups, charges, refunds), never a number that is edited in place. Top-ups must be safe to retry.
+Servers. Can be created and terminated. A server is only billed while it actually run. Terminated servers stay in the records.
+IP addresses. Come from a fixed pool. Every server gets one; more can be added. An IP can be moved from one server to another, including to another customer's server.
+Hourly billing. Each server and each IP is billed by the hour for as long as it is in use. Any started hour counts as a full hour and is charged exactly once.
+Roles. Three staff roles: an owner who can do everything, a support role that cannot touch money, and a viewer who can only read. The server enforces the roles, not only the UI.
+Strict input. List and search endpoints reject parameters they do not understand instead of silently ignoring them.
+3. The admin panel
+A searchable, filterable server list whose state lives in the URL, so it survives a reload and can be shared.
+A customer page with the balance, the money history, the customer's servers and their current statuses (a customer can have more than one status at once, for example verified and suspended).
+A server page with its IPs and billing history, and actions to move IPs and terminate.
+Every list clearly shows the difference between loading, empty and failed.
+The challenges
+Required: solve these three and prove each with an automated test
+Exactly-once billing. The billing job runs twice at the same moment, or crashes halfway and is run again. Every hour of usage is still charged exactly once: no duplicates, no gaps.
+One IP, one payer. An IP moves between servers and customers. At no moment may two customers be billed for the same IP. The database must guarantee this, not only the code, and
+two simultaneous moves of one IP must not both succeed.
+
+Stale search results. In the server list, a slow response for an older search must never replace the results of a newer one.
+Optional: pick any if you have time left
+The infrastructure lies. It reports an error but created the server. Never lose track of a server, never track one twice, and add a job that detects and repairs drift.
+Downtime. The billing job was stopped for several hours. When it comes back, every missed hour is charged once.
+Restore. A terminated server can be restored for a limited time. It gets its old IP back, only if nobody else holds it.
+Running out of money. A negative balance leads to a notice, then suspension, then termination, over a few days. Nobody is suspended without the notice having been recorded first; if the notice fails, suspension waits.
+One bad record. If billing one item keeps failing, everyone else is still billed and the failing item is reported.
+Price change. A new price applies from the next hour, never to hours already charged.
+What to hand in
+Two things.
+
+1. Source code
+A git repository with:
+
+the full commit history (please do not squash it);
+a short README: how to start it, how to run the tests and how to demo it;
+automated tests, including at least one regression test that you have seen fail without your fix;
+the source files of your UML diagrams, in a format that can be edited and compared (for example PlantUML or Mermaid).
+2. A presentation as a PDF
+Around 10 to 15 slides, built on your UML diagrams and your notes. You will present it in the follow-up call.
+
+Diagrams, drawn from the system you actually built:
+
+the parts of the system and how they talk to each other;
+the data model, marking the constraints that protect your rules;
+the life cycle of a server and of an IP address;
+the main flows as sequences, including what happens when things fail or run at the same time (at least: creating a server, the billing run, moving an IP, searching in the UI).
+Public deployment requirement
+Your application must be deployed to a server that is publicly accessible over the internet. A local-only deployment or a localhost demo is not sufficient for submission.
+
+If you need a server to host your application, you can request a virtual machine from us. We will provide one for you, free of charge, for the purpose of completing and demonstrating this assignment.
+
+Please contact us if you need a VM, and we will provide the access details.
+
+Notes:
+
+your main decisions and the alternatives you rejected;
+which challenges you solved, how, and which test proves each one;
+what is not safe yet, and what you would do with more time;
+a short answer to: "A customer says we charged them for an IP they removed yesterday. How would you find out whether they are right, using your system?"
+Keep the slides plain. A diagram that disagrees with the code counts against you more than a missing one; if you did not build something, leave it out or mark it as not built.
+
+How we review it
+In order of importance:
+
+Correct behaviour under failure: retries, races, crashes, wrong answers.
+Rules enforced by the database, not only by the code.
+Tests that would actually catch a regression.
+A frontend that handles URL state, stale responses and error states.
+A presentation whose diagrams match the code and whose notes are honest.
+Number of features comes last.
+After the review there is a one-hour call: you present, then we change one requirement together and you update your code and the affected diagram with us.
+
+Good luck, and enjoy it.
+
+Source Code & Git Repository*
+Technical Presentation (PDF)*
+Choose a file
+Max 500.0 MB
+
+Submit
+Powered by Applicant Tracking System
+
