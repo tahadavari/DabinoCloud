@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor Staff
+    participant API
+    participant DB as Billing PostgreSQL
+    participant Job as Reconciler
+    participant Infra as FastAPI provider
+    Staff->>API: Create with stable UUID
+    API->>DB: Transaction: server, IP reservation, intent
+    API-->>Staff: 202 Accepted
+    Job->>DB: Lease pending operation
+    Job->>Infra: Look up stable operation ID
+    Job->>Infra: Apply if no durable success exists
+    alt Failure before apply
+        Infra-->>Job: Error with no applied timestamp
+        Job->>DB: Record uncertainty and retry
+    else Success or failure after apply
+        Infra->>Infra: Commit provisioning state
+        Infra-->>Job: Success or ambiguous error
+    end
+    Infra->>API: Get current business time when ready
+    Infra->>Infra: Persist authoritative running time
+    Job->>Infra: Query the same operation ID
+    Job->>DB: Commit observed running time and operation done

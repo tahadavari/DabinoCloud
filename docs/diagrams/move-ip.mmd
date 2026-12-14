@@ -1,0 +1,17 @@
+sequenceDiagram
+    actor A as Support A
+    actor B as Support B
+    participant API
+    participant DB as PostgreSQL
+    par Same observed version
+        A->>API: Move IP to destination A with version 1
+    and
+        B->>API: Move IP to destination B with version 1
+    end
+    API->>DB: Transaction and inventory lock
+    API->>DB: Check version 1 and last IP rule
+    API->>DB: Close old assignment and insert version 2
+    DB->>DB: Enforce no overlap and one open interval
+    API-->>A: 204
+    API->>DB: Acquire inventory lock and read version 2
+    API-->>B: 409 assignment changed

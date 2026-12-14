@@ -1,6 +1,6 @@
 # Mini-Cloud Billing Desk — technical design
 
-**Status:** Initial design. [TODO.md](TODO.md) tracks delivery and [the requirements matrix](docs/requirements-matrix.md) records verification.
+**Status:** Current implementation. [TODO.md](TODO.md) tracks delivery and [the requirements matrix](docs/requirements-matrix.md) records verification.
 
 ## Boundaries
 
@@ -16,9 +16,9 @@ The API hosts .NET background services for billing and reconciliation. Their wor
 
 ## Ledger and request idempotency
 
-Use signed 64-bit integer minor units and UTC `timestamptz`. A wallet is the sum of append-only entries. Assert money bounds at the API and use checked arithmetic at language boundaries. A refund appends a credit referencing the original debit and locks that debit when validating the refundable total. Ledger constraints and an update/delete trigger protect stored effects. Currency, rate values, and balance behavior must agree across the API, UI, and demo. The initial design uses a single currency, fixed nonnegative rates, and allows negative balances to represent outstanding usage.
+Use signed 64-bit integer minor units and UTC `timestamptz`. A wallet is the sum of append-only entries. Assert money bounds at the API and use checked arithmetic at language boundaries. A refund appends a credit referencing the original debit and locks the customer when validating the refundable total. Ledger constraints and update, delete, and truncate triggers protect stored effects. The desk uses USD, fixed positive rates, and allows negative balances to represent outstanding usage.
 
-Store a normalized request identity for each retryable financial mutation and enforce it with a unique constraint. A matching retry returns the committed result. A mismatched payload returns `409`. Commit the idempotency result and ledger effect together. For billing, use the resource type, resource ID, and hour start as the unique identity. The payer is committed data on the hour and excluded from the unique key. A conflicting duplicate must surface as an error.
+Store the normalized request data on each retryable ledger entry and scope its unique key to customer and movement type. A matching retry returns the committed result. A mismatched payload returns `409`. For billing, use the resource type, resource ID, and hour start as the unique identity. The payer is committed data on the hour and excluded from the unique key. A conflicting duplicate surfaces as an error.
 
 ## Provider workflow and usage time
 
@@ -31,7 +31,7 @@ Observe normal deadlines with real elapsed time. The simulator queries the priva
 
 ## IP assignments and moves
 
-Every active allocation has one IP, server, liable customer, and monotonic assignment version. Protect intervals with a PostgreSQL exclusion constraint on the IP ID and a half-open `tstzrange`, plus a partial unique index for open assignments. Use a version check against the locked IP before closing the old assignment and opening the new one in one transaction. Two moves from the same version produce one success and one conflict. Acquire server and IP locks in deterministic order. Preserve the source server’s last IP or allocate its replacement within the same transaction. Reservations protect inventory while a server provisions. IP billable usage is the intersection of assignment history and confirmed server running time.
+Every active allocation has one IP, server, liable customer, and monotonic assignment version. PostgreSQL applies an exclusion constraint to the IP ID and a half-open `tstzrange`, plus a partial unique index for open assignments. A move checks the version against the locked IP before closing the old assignment and opening the new one. Two moves from the same version produce one success and one conflict. A transaction-level advisory lock serializes inventory and lifecycle changes. Releasing or moving the last IP of a running server returns a conflict. Staff can allocate a replacement first. Reservations protect inventory while a server provisions. IP billable usage is the intersection of assignment history and confirmed server running time.
 
 ## Started resource hours
 
@@ -39,7 +39,7 @@ Use rolling, 60-minute resource windows. The first eligible instant starts a win
 
 The payer when the window starts pays its full price. Transferring, releasing, and reallocating the same IP inside that window preserves its payer and price through the end of the window. For example, a window starting at `10:17Z` remains charged to A after an IP moves to B at `10:35Z`. If B still uses it at `11:17Z`, B pays for the next window. If the IP is idle at `11:17Z` and used again at `11:50Z`, the new window begins at `11:50Z`.
 
-Serialize processing by resource with a PostgreSQL row lock. Select the earliest eligible usage at or after the resource’s last purchased window end. Commit the hour, debit, and progress in the same bounded transaction. An unsettled range for that resource defers later windows until its chronology is safe. A crash before commit leaves the window eligible. A crash after commit leaves a durable effect and cursor. Separate transactions and retry metadata let other resources continue when one fails. Persist the historical payer, applied price, and source usage record for audit.
+Serialize processing by resource with a PostgreSQL row lock and a shared inventory lock. Select the earliest eligible usage at or after the resource’s last purchased window end. Commit the hour and debit together, with progress derived from the latest committed hour. An unsettled range for that resource defers later windows until its chronology is safe. A crash before commit leaves the window eligible. A crash after commit leaves a durable effect. Separate transactions and retry metadata let other resources continue when one fails. Persist the historical payer, applied price, and source usage record for audit.
 
 ## API and admin UI
 

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant A as Worker A
+    participant B as Worker B
+    participant DB as PostgreSQL
+    A->>DB: BEGIN and lock resource
+    B->>DB: BEGIN and wait for resource lock
+    A->>DB: Read last hour end and historical usage
+    A->>DB: Insert ledger debit and uniquely identified hour
+    alt Crash before commit
+        DB->>DB: Roll back both inserts
+    else Commit (even if response is lost)
+        DB->>DB: Persist debit and immutable hour together
+    end
+    DB-->>B: Resource lock acquired
+    B->>DB: Read committed history and eligible next hour
+    B->>DB: Post eligible effect once and commit
+    Note over DB: Unique identity and no-overlap exclusion protect each resource

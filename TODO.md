@@ -6,51 +6,51 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 
 ## Foundation (§§1–4, 14, 17, 28)
 
-- [ ] **F1 — Workspace and tooling.** Initialize Git, preserve `task.txt`, and record SDK, package manager, Compose, PostgreSQL, and CodeGraph checks.
-  - Workspace inspection found .NET SDK 9.0.305, Python 3.12.2, and Node.js 26.5.0. CodeGraph initialized with the locally installed Node.js 22.14.0. Docker responded with server version 25.0.3 after Docker Desktop started. .NET 10 and Compose verification remain part of this task.
-- [ ] **F2 — Service skeletons and persistence.** Establish .NET 10, FastAPI, and strict TypeScript/Next.js projects. Pin dependencies and commit lockfiles. Provide separate PostgreSQL credentials and databases, initial EF Core migrations, health probes, and a local Compose startup path.
-- [ ] **F3 — PostgreSQL constraints and test harness.** Validate foreign keys, nonnegative prices, valid statuses, ledger immutability and uniqueness, usage identities, IP assignment versioning, overlap exclusion, and independent database connections for integration tests.
+- [x] **F1 — Workspace and tooling.** Initialized Git and preserved `task.txt`. Installed .NET SDK 10.0.405 and verified Docker 25.0.3 with Compose 2.24.5. Initialized and indexed CodeGraph with locally installed Node.js 22.14.0.
+- [x] **F2 — Service skeletons and persistence.** Established .NET 10, FastAPI, and strict TypeScript/Next.js projects. Added pinned dependencies and NuGet/npm lockfiles, separate PostgreSQL credentials and databases, EF Core migration, health probes, and Compose startup.
+- [x] **F3 — PostgreSQL constraints and test harness.** Added foreign keys, prices and status checks, ledger immutability and uniqueness, usage identities, IP versions and overlap exclusion. Ran Testcontainers integration tests using PostgreSQL and independent connections.
 
 ## Core workflows (§§5–6, 8–10, 26–27)
 
-- [ ] **C1 — Staff access.** Secure session cookies, hashed passwords, CSRF protection, demo accounts, Owner/Support/Viewer authorization, reviewer account provisioning, and policy tests.
-- [ ] **C2 — Customers and wallet.** Create, list, search, and inspect customers. Model independent statuses. Expose wallet and server history. Implement concurrent retry-safe top-ups, payload mismatch conflicts, compensating refunds, and append-only ledger evidence.
-- [ ] **C3 — Infrastructure simulator.** Persist resources and operation records, implement create/get/list/stop/delete and operation lookup, simulate slow provisioning, and validate configurable before/after failures and delays. Verify restart idempotency, conflicting payloads, and deterministic fault injection.
-- [ ] **C4 — Server lifecycle.** Persist durable intent and desired/observed state. Create, list, filter, inspect, and terminate servers. Capture authoritative usage timestamps, retain terminated resources, and expose infrastructure and billing history.
-- [ ] **C5 — IP pool.** Seed documentation-safe IPs, reserve one for every provisioned server, allocate extras, release and move including across customers, and expose current and historical assignments. Protect the running server’s last IP. Test eventual reuse and time interval boundaries.
-- [ ] **C6 — Clock and owner controls.** Implement real and persistent forward-only simulated UTC time, shared business timestamp semantics across services, owner-only clock, billing, reconciliation, and failure controls, and explicit deployment switches.
-- [ ] **C7 — API contracts and diagnostics.** Reject unknown and duplicated scalar query parameters, invalid filters, dates, identifiers, amounts, overflows, and malformed bodies. Use Problem Details, OpenAPI, correlation IDs, structured operational logs, readiness and liveness, timeouts, bounded retries, and cancellation.
+- [x] **C1 — Staff access.** Implemented session cookies, hashed passwords, CSRF protection, demo accounts, role policies, and reviewer provisioning. The API authorization and clock tests passed locally.
+- [x] **C2 — Customers and wallet.** Added customer reads and writes, independent status memberships, wallet and server history, retry-safe top-ups, and compensating refunds. Verified concurrent top-ups and refunds, payload conflicts, and database ledger immutability.
+- [x] **C3 — Infrastructure simulator.** Implemented persisted resources and operation records, lifecycle endpoints, slow provisioning, configurable failures, and operation lookup. Pytest verified restart persistence, conflicts, and deterministic injections.
+- [x] **C4 — Server lifecycle.** Added durable intent, desired and observed state, authoritative usage timestamps, retained history, and billing and provider detail. Playwright exercised provisioning, reconciliation, and termination.
+- [x] **C5 — IP pool.** Added documentation IPs, automatic reservation, additional allocation, release, versioned transfer, and current and historical views. PostgreSQL and Playwright covered concurrent movement, payer selection, and closed ranges.
+- [x] **C6 — Clock and owner controls.** Added real and persistent simulated UTC time, private provider clock lookup, owner controls, and deployment switches. Verified forward-only clock changes and role denial.
+- [x] **C7 — API contracts and diagnostics.** Added strict query and request validation, Problem Details, OpenAPI, correlation IDs, operational logs, readiness, timeouts, retry delays, and cancellation. Verified unknown and duplicate query parameters return `400`.
 
 ## Required correctness (§§7, 11, 15–16)
 
-- [ ] **R1 — Exactly-once billing effects.** Persist resource hours, payer, price, and progress atomically with ledger entries. Exercise simultaneous workers, rollback before commit, lost acknowledgment after commit, partial batches, downtime, and replay. Verify exact hours and balances using real PostgreSQL.
-- [ ] **R2 — One IP, one payer.** Prove the expected-version race produces one success and one `409`, PostgreSQL rejects direct overlap, both histories and the old payer survive, and a cross-customer move inside an already purchased hour creates no extra debit.
-- [ ] **R3 — Stale search.** Restore search, filters, sort, and pagination from the URL. Prove that delayed A arriving after B cannot replace B, including when cancellation is ineffective. Verify distinct loading, empty, error, and result states.
-- [ ] **R4 — Regression evidence.** Capture an actual failing run without the fix, then a passing run with it. Record commands, test output, and milestone commits in `docs/regression-evidence.md`.
+- [x] **R1 — Exactly-once billing effects.** Verified resource-hour uniqueness, payer, price, exact ledger balance, overlapping workers, interrupted batches, before-commit rollback, and after-commit acknowledgement loss in PostgreSQL.
+- [x] **R2 — One IP, one payer.** Verified one success and one `409` for competing versions, direct SQL overlap rejection, and historical cross-customer payer selection.
+- [x] **R3 — Stale search.** Restored search, filters, sort, and pagination from the URL. The Vitest race test completed B first and A later while ignoring cancellation, and B remained visible.
+- [x] **R4 — Regression evidence.** Captured the failing baseline and passing fixed run in [regression-evidence.md](docs/regression-evidence.md).
 
 ## Resilience and optional challenges (§12)
 
-- [ ] **O1 — Dishonest provider.** Reconcile lost responses, separately handle confirmed no-effect outcomes, retry the stable operation ID, repair state drift, and test the create/stop/delete failure paths.
-- [ ] **O2 — Downtime recovery.** Advance the shared clock during worker downtime and verify missed eligible hours are recovered on restart.
-- [ ] **O3 — Failed billing item isolation.** Isolate poison items, record the failure, continue billing unrelated resources, and verify retry eligibility.
-- [ ] **O4 — Effective-dated prices.** Apply changed rates to newly started hours, preserving price audit history, if time permits.
-- [ ] **O5 — Restore.** Restore within a defined window and reclaim a previous IP only if available, if time permits.
-- [ ] **O6 — Negative balance lifecycle.** If implemented, persist notice before suspension and test retries and time thresholds.
+- [x] **O1 — Dishonest provider.** Reconciled persisted create/delete intents and retried unapplied operations by stable ID. Verified the provider's create/stop/delete faults and the browser workflow after a false create failure.
+  - [ ] Extend reconciliation to detect inventory drift outside an outstanding operation.
+- [x] **O2 — Downtime recovery.** Verified that delayed and interrupted runs recover eligible elapsed hours exactly once.
+- [x] **O3 — Failed billing item isolation.** Verified that one item’s PostgreSQL failure leaves other resources billable and the affected item retryable.
+- [ ] **O4 — Effective-dated prices (deferred).** Introduce separately auditable price versions. The applied price is already stored per charge.
+- [ ] **O5 — Restore (deferred).** Restore within a defined window and reclaim a previous IP only if available.
+- [ ] **O6 — Negative balance lifecycle (deferred).** Add notice, suspension, termination and corresponding tests.
 
 ## Admin dashboard (§13)
 
-- [ ] **U1 — Login, navigation, and dashboard.** Build accessible responsive pages, session handling, role-aware actions, and operational summaries.
-- [ ] **U2 — Server workflows.** Create, search, filter, and page servers. Show details, lifecycle, IP assignments, billing, and termination actions.
-- [ ] **U3 — Customer and IP workflows.** Show wallet and ledger, status management, customer servers, top-ups/refunds, IP pool, versioned transfers, and assignment history.
-- [ ] **U4 — Demo operations.** Show the logical time, control failure injection, run billing/reconciliation, and inspect pending or failed operations.
+- [x] **U1 — Login, navigation, and dashboard.** Built responsive screens with role-aware navigation, session handling, and operational summaries. Playwright verified login and logout.
+- [x] **U2 — Server workflows.** Added creation, details, lifecycle, billing and termination actions, and shareable search, filter and pagination state. Vitest and Playwright checked search behavior.
+- [x] **U3 — Customer and IP workflows.** Added wallet and status management, servers, top-ups and refunds, IP pool, versioned transfers, and assignment history.
+- [x] **U4 — Demo operations.** Added logical time, manual jobs, failure controls, and views for pending provider operations and billing failures.
 
 ## Verification and handover (§§15–27, 29–31)
 
-- [ ] **V1 — Local verification.** Run backend units and PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, types, lint, production builds, and `docker compose up --build`. Verify migrations, health, and the full workflow. Record exact unexecuted commands and blockers.
-- [ ] **V2 — Deployment.** Prepare production Compose, Nginx, internal network isolation, persistent volumes, HTTPS, restart/health, migrations, firewall, backup/restore, reviewer accounts, and deployment instructions. Verify the public URL and end-to-end health once authorized VM access is available.
-- [ ] **V3 — Documentation.** Deliver accurate startup/test/demo README, decision records, SQL and UI billing-dispute walkthrough, live demo, and interview guide with at least 20 code-based questions and change scenarios.
-- [ ] **V4 — Diagrams and slides.** Deliver editable component, ER, server/IP state, and create/bill/move/search sequence diagrams. Build and inspect the editable 10–15 slide PDF at `docs/presentation/mini-cloud-billing-desk.pdf`.
-- [ ] **V5 — Audit.** Reconcile all tasks with `docs/requirements-matrix.md`. Inspect Git history, dirty state, and included files for secrets. Report actual test results, optional challenge outcomes, artifact locations, local operation, public deployment, and outstanding work.
+- [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).
+- [ ] **V2 — Public deployment (blocked).** Production Compose, Nginx, migrations, environment templates, deployment script, backup/restore, and the [VM runbook](docs/deployment.md) are in the repository. Verify public HTTPS and reviewer access after receiving authorized SSH access, a hostname, and DNS configuration.
+- [x] **V3 — Documentation.** Added startup and test instructions, ADRs, billing-dispute SQL and UI procedure, live demo, and interview guide with 26 questions and six change scenarios.
+- [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid architecture, data, lifecycle, and sequence diagrams and verified the [13-slide PDF](docs/presentation/mini-cloud-billing-desk.pdf) with its editable HTML source.
+- [x] **V5 — Audit.** Updated [the requirements matrix](docs/requirements-matrix.md) and [the verification record](docs/verification.md), reviewed the checked-in files, and kept unsquashed milestone history. The remaining public and optional work is tracked above.
 
 ## External prerequisites
 

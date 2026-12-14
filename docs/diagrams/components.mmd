@@ -1,0 +1,19 @@
+flowchart LR
+    Staff[Staff browser] -->|HTTPS or local HTTP| Nginx[Nginx]
+    Nginx -->|Pages and assets| Web[Next.js admin UI]
+    Nginx -->|API requests and cookies| Api[ASP.NET Core API]
+    subgraph Main[Billing process]
+        Api
+        Bill[Billing worker]
+        Sync[Reconciliation worker]
+        Clock[Application clock]
+        Api --> Clock
+        Bill --> Clock
+    end
+    Api --> Billing[(Billing DB)]
+    Bill --> Billing
+    Sync --> Billing
+    Clock --> Billing
+    Sync -->|Operations and observation| Provider[FastAPI provider]
+    Provider -->|Private clock endpoint| Api
+    Provider --> Infra[(Provider DB)]

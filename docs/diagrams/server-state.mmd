@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Pending: create intent and IP reservation
+    Pending --> Provisioning: provider operation observed
+    Pending --> Running: reconciled after lost response
+    Pending --> Pending: uncertain create and retry
+    Provisioning --> Running: provider running timestamp
+    Pending --> Terminating: desired state changed
+    Provisioning --> Terminating: desired state changed
+    Running --> Terminating: delete intent
+    Terminating --> Terminating: uncertain delete or waiting for create
+    Terminating --> Terminated: provider stop confirmed and IPs released
+    Terminated --> [*]: history retained
+    note right of Terminating
+        Provider errors are recorded on the operation.
+        Billing waits for authoritative termination time.
+    end note

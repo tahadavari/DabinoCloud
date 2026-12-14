@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Available
+    Available --> Assigned: reserve or assign
+    Assigned --> Assigned: move with current version
+    Assigned --> Assigned: stale version rejected with HTTP 409
+    Assigned --> Assigned: last IP operation rejected
+    Assigned --> Available: release or confirmed termination
+    note right of Assigned
+        Moving closes one historical interval and opens another.
+        PostgreSQL rejects overlapping ranges.
+    end note

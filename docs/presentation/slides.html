@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mini-Cloud Billing Desk</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: #17243b; background: #fff; font: 24px/1.45 Arial, sans-serif; }
+  .slide { width: 1280px; height: 720px; padding: 64px 76px; position: relative; break-after: page; }
+  .slide:last-child { break-after: auto; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 84px; line-height: 1.05; max-width: 800px; letter-spacing: -3.3px; }
+  h2 { font-size: 56px; line-height: 1.12; margin-bottom: 35px; letter-spacing: -1.6px; }
+  h3 { font-size: 25px; line-height: 1.2; margin-bottom: 8px; }
+  li + li { margin-top: 14px; }
+  ul, ol { padding-left: 1.25em; margin-block: 0; }
+  p + p { margin-top: 14px; }
+  .cover { display: grid; align-content: center; background: #14233b; color: #fff; }
+  .cover p { max-width: 800px; margin-top: 24px; color: #d9e7fb; font-size: 30px; }
+  .tag { margin-bottom: 14px; text-transform: uppercase; font-weight: bold; letter-spacing: 2px; color: #1848a4; font-size: 18px; }
+  .cover .tag { color: #a9c8ff; font-size: 21px; }
+  .foot { position: absolute; bottom: 38px; left: 76px; right: 76px; padding-top: 12px; border-top: 1px solid #cbd7e9; display: flex; justify-content: space-between; font-size: 16px; color: #4c5b70; }
+  .cover .foot { border-color: #62728b; color: #d9e7fb; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .column { background: #edf3fb; border: 1px solid #d9e4f2; border-radius: 14px; padding: 23px; }
+  .column > p { font-size: 22px; }
+  .row { display: flex; align-items: center; gap: 16px; margin: 12px 0; }
+  .node { flex: 1; background: #edf3fb; border: 1px solid #c1d1e7; border-radius: 10px; padding: 16px 19px; text-align: center; }
+  .arrow { color: #1848a4; font-size: 30px; }
+  .diagram { border-left: 5px solid #1848a4; padding-left: 22px; margin-block: 22px; }
+  .timeline { display: grid; grid-template-columns: 1fr .6fr 1fr; gap: 14px; margin: 26px 0; }
+  .time { background: #edf3fb; border-top: 5px solid #1848a4; padding: 20px; font-size: 21px; }
+  .time:nth-child(2) { border-color: #8d540a; }
+  .mono { font-family: Consolas, monospace; font-size: 20px; background: #edf3fb; padding: 15px 20px; margin-block: 16px; }
+  .subtle { color: #4c5b70; }
+</style>
+<body>
+<section class="slide cover">
+  <div class="tag">Engineering take-home</div>
+  <h1>Mini-Cloud Billing Desk</h1>
+  <p>Wallets, servers, and hourly IP charges under retries, delayed responses, and concurrent work.</p>
+  <div class="foot"><span>Architecture and correctness</span><span>01</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Architecture</div><h2>One billing transaction boundary</h2>
+  <div class="row"><div class="node">Staff browser</div><span class="arrow">→</span><div class="node">Nginx</div><span class="arrow">→</span><div class="node">Next.js and ASP.NET Core</div></div>
+  <div class="row"><div class="node">Billing API and workers</div><span class="arrow">→</span><div class="node">Billing PostgreSQL</div></div>
+  <div class="row"><div class="node">Reconciliation worker</div><span class="arrow">→</span><div class="node">FastAPI simulator</div><span class="arrow">→</span><div class="node">Provider PostgreSQL</div></div>
+  <p class="subtle">The provider calls a private endpoint for authoritative application time at business transitions.</p>
+  <div class="foot"><span>Diagram source · components.mmd</span><span>02</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Data model</div><h2>Rules enforced in PostgreSQL</h2>
+  <div class="cols"><div class="column"><h3>IP assignments</h3><p>One open assignment per IP. A GiST exclusion constraint prevents overlapping historical intervals. Version checks reject stale moves.</p></div>
+  <div class="column"><h3>Financial effects</h3><p>Every resource hour has a unique identity and a non-overlapping range. Ledger immutability triggers preserve the financial history.</p></div></div>
+  <div class="diagram"><p>Customer → server → IP assignment → billed hour → ledger entry</p></div>
+  <div class="foot"><span>Diagram source · data-model.mmd</span><span>03</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Wallet</div><h2>Every change is a ledger entry</h2>
+  <ul><li>Balance is the sum of integer minor-unit movements.</li><li>Top-up retries return the stored result. A changed payload under the same key returns HTTP 409.</li><li>Refunds reference the original debit and validate the remaining refundable amount under a customer lock.</li></ul>
+  <p class="mono">+2500 top-up −40 server usage −12 IP usage +12 refund = 2460 cents</p>
+  <div class="foot"><span>Source · Customers.cs and InitialSchema.sql</span><span>04</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Lifecycle</div><h2>Charge confirmed runtime</h2>
+  <div class="row"><div class="node">Pending</div><span class="arrow">→</span><div class="node">Provisioning</div><span class="arrow">→</span><div class="node">Running</div><span class="arrow">→</span><div class="node">Terminating</div><span class="arrow">→</span><div class="node">Terminated</div></div>
+  <div class="cols"><div class="column"><h3>Start</h3><p>Reserve a primary IP with the server intent. Start chargeable usage at the provider’s persisted running timestamp.</p></div>
+  <div class="column"><h3>Stop</h3><p>Pause affected billing while termination is uncertain. Close usage and release IPs using the confirmed stop time.</p></div></div>
+  <div class="foot"><span>Diagram sources · server-state.mmd and ip-state.mmd</span><span>05</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Reconciliation</div><h2>Recover after an ambiguous error</h2>
+  <ol><li>The API commits intent, a resource ID, and an operation ID before calling the provider.</li><li>FastAPI can persist success and then return an error.</li><li>The worker queries that same operation ID. If no effect was applied, it retries with the same payload and ID.</li><li>The application records the provider’s observation and resumes the workflow.</li></ol>
+  <div class="foot"><span>Diagram source · create-server.mmd</span><span>06</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Billing recovery</div><h2>One effect for each eligible hour</h2>
+  <div class="row"><div class="node">Lock the resource</div><span class="arrow">→</span><div class="node">Read committed hours</div><span class="arrow">→</span><div class="node">Write hour and debit</div><span class="arrow">→</span><div class="node">Commit</div></div>
+  <div class="cols"><div class="column"><h3>Before commit</h3><p>Both writes roll back. The same hour becomes eligible for a retry.</p></div><div class="column"><h3>After commit</h3><p>The next worker starts from the committed hour end, including when acknowledgement was lost.</p></div></div>
+  <div class="foot"><span>Diagram source · billing-run.mmd</span><span>07</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Cross-customer IP billing</div><h2>The payer follows the window start</h2>
+  <div class="timeline"><div class="time"><h3>10:17 UTC</h3>Customer A starts using the IP and buys its first hour.</div><div class="time"><h3>10:35 UTC</h3>IP moves to B.</div><div class="time"><h3>11:17 UTC</h3>Customer B buys the next hour if usage continues.</div></div>
+  <p>Removing and reassigning an IP during a purchased window keeps that window’s original payer.</p>
+  <div class="foot"><span>Decision · 002-resource-hour-and-ledger.md</span><span>08</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Concurrent transfers</div><h2>One move wins</h2>
+  <div class="cols"><div class="column"><h3>Request A · version 1</h3><p>Locks inventory, closes the previous assignment, opens version 2, and returns HTTP 204.</p></div><div class="column"><h3>Request B · version 1</h3><p>Reads version 2 after A commits and returns HTTP 409. PostgreSQL independently rejects direct overlapping writes.</p></div></div>
+  <div class="foot"><span>Diagram source · move-ip.mmd</span><span>09</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Frontend concurrency</div><h2>Search B stays visible</h2>
+  <div class="row"><div class="node">URL identifies A</div><span class="arrow">→</span><div class="node">URL changes to B</div><span class="arrow">→</span><div class="node">B arrives first</div><span class="arrow">→</span><div class="node">A arrives late</div></div>
+  <ul><li>The visible list observes only the active query key.</li><li>Fetch receives an abort signal. The regression test forces the older transport to ignore it.</li><li>The baseline test displayed A. The fixed test kept B visible.</li></ul>
+  <div class="foot"><span>Diagram source · search.mmd · Evidence · regression-evidence.md</span><span>10</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Verification</div><h2>Coverage follows the failure modes</h2>
+  <ul><li>18 .NET cases passed, including PostgreSQL concurrency, injected billing interruptions, and strict requests.</li><li>7 Pytest cases passed for provider failure settings and operation persistence.</li><li>2 Vitest cases and 2 Playwright cases passed, covering response order, URL reload, and the running Compose services.</li><li>The requirements matrix records the executed evidence and delivery status.</li></ul>
+  <div class="foot"><span>Evidence · docs/requirements-matrix.md</span><span>11</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Billing dispute</div><h2>Follow the hour back to its payer</h2>
+  <ol><li>Find the IP and customer. Normalize the reported removal time to UTC.</li><li>Read assignment and server usage history. Check when the paid hour started.</li><li>Join the charge to its source assignment and ledger debit. Confirm payer, amount, and any existing refunds.</li><li>When incorrect, issue an Owner-authorized compensating refund.</li></ol>
+  <div class="foot"><span>Runbook and SQL · billing-dispute.md</span><span>12</span></div>
+</section>
+<section class="slide">
+  <div class="tag">Demo and deployment</div><h2>Run locally, then verify on a VM</h2>
+  <ul><li>Start with <code>docker compose up --build</code>. Use the demo Owner to advance the clock, create charges, and inject provider failures.</li><li>The production override publishes Nginx with HTTPS and isolates PostgreSQL and FastAPI. Public verification awaits an authorized VM and hostname.</li><li>Deferred features include versioned prices, server restore, and the negative-balance lifecycle.</li></ul>
+  <div class="foot"><span>Runbooks · deployment.md and demo/live-demo.md</span><span>13</span></div>
+</section>
+</body>
+</html>

@@ -1,0 +1,48 @@
+erDiagram
+    CUSTOMERS ||--o{ CUSTOMER_STATUS_ASSIGNMENTS : has
+    CUSTOMERS ||--o{ SERVERS : owns
+    CUSTOMERS ||--o{ LEDGER_ENTRIES : pays
+    STAFF_USERS o|--o{ LEDGER_ENTRIES : authorizes
+    LEDGER_ENTRIES o|--o{ LEDGER_ENTRIES : refunded_by
+    SERVERS ||--o{ INFRASTRUCTURE_OPERATIONS : requests
+    SERVERS ||--o{ IP_ASSIGNMENTS : holds
+    IP_ADDRESSES ||--o{ IP_ASSIGNMENTS : allocated_as
+    CUSTOMERS ||--o{ IP_ASSIGNMENTS : liable_for
+    CUSTOMERS ||--o{ BILLING_HOURS : pays
+    IP_ASSIGNMENTS o|--o{ BILLING_HOURS : source
+    LEDGER_ENTRIES ||--o| BILLING_HOURS : posts
+    SERVERS {
+        uuid id PK
+        uuid customer_id FK
+        timestamptz running_at "authoritative start"
+        timestamptz stopped_at "authoritative end"
+    }
+    IP_ADDRESSES {
+        uuid id PK
+        inet address UK
+        bigint version "incremented at mutation"
+    }
+    IP_ASSIGNMENTS {
+        uuid id PK
+        uuid ip_id FK
+        uuid server_id FK
+        uuid customer_id FK
+        bigint version "unique per IP"
+        tstzrange period "exclusion and one open assignment"
+    }
+    BILLING_HOURS {
+        text resource_kind PK
+        uuid resource_id PK
+        timestamptz hour_start PK
+        timestamptz hour_end "resource ranges cannot overlap"
+        uuid customer_id FK
+        uuid ledger_entry_id FK,UK
+        bigint price "positive minor units"
+    }
+    LEDGER_ENTRIES {
+        uuid id PK
+        uuid customer_id FK
+        text kind "constrained sign"
+        bigint amount "append-only triggers"
+        text idempotency_key "unique per customer and kind"
+    }

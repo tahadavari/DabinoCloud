@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor Staff
+    participant Page as Next.js server list
+    participant Cache as TanStack Query
+    participant API
+    Staff->>Page: Apply search A
+    Page->>Cache: URL A selects cache key A
+    Cache->>API: Request A with abort signal
+    Staff->>Page: Apply search B
+    Page->>Cache: URL B selects cache key B
+    Cache-->>API: Attempt to cancel A
+    Cache->>API: Request B
+    API-->>Cache: B returns first
+    Cache-->>Page: Render active B results
+    API-->>Cache: A completes late if transport ignores cancellation
+    Note over Page,Cache: The list still observes only B
