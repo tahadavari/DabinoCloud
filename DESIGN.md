@@ -76,7 +76,7 @@ The payer, applied price, and source assignment come from `billing_hours`. A pur
 
 ## Production edge and release automation
 
-`dabino.ir` is the production hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. GitHub Actions gates production on the test suites, deploys reviewed main-branch commits with SSH host verification, and checks public readiness. [Production setup and recovery](docs/deployment.md)
+`dabino.ir` is the production hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. The production VM polls for successful GitHub Actions runs on the current main-branch revision, releases the verified commit and confirms HTTPS readiness. [Production setup and recovery](docs/deployment.md)
 
 ## Verification evidence
 

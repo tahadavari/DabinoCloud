@@ -2,7 +2,7 @@
 
 ## Shared Caddy server for dabino.ir
 
-The GitHub workflow verifies pull requests and pushes to `main`. On `main`, a successful run can deliver the tested commit to `/srv/dabinocloud` over SSH and check public HTTPS. The production environment controls access to the release credentials. [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+The GitHub workflow verifies pull requests and pushes to `main`. The current production VM polls GitHub for successful CI on the current `main` revision and releases that revision locally. The workflow also supports an SSH deployment for installations with a reachable deployment account.
 
 The production hostname is `dabino.ir` on the existing VM at `37.152.177.254`. Caddy on the shared VM provides the public route and automatic TLS. The application uses the `dabinocloud` Compose project, private data volumes, and a dedicated ingress network shared with Caddy. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 
@@ -20,12 +20,15 @@ The production hostname is `dabino.ir` on the existing VM at `37.152.177.254`. C
    ```
 
 5. Before switching DNS, start the verified source with the shared-edge Compose configuration. From the ingress network, check Nginx's `/healthz` and `/` using the request header `Host: dabino.ir`. Record the current ArvanCloud apex A record, then point it to `37.152.177.254`. Check [public readiness](https://dabino.ir/healthz), the Dabino login screen, and staff access over HTTPS. If cutover verification fails, restore the previous apex A record while investigating.
-6. In GitHub, create the `production` environment and restrict its deployment branch to `main`. Add environment variables `DEPLOY_HOST`, `DEPLOY_USER`, and optionally `DEPLOY_PORT`. Add environment secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. Verify the SSH host key from a trusted source on the server or in the provider console. The matching line in `DEPLOY_KNOWN_HOSTS` uses `[host]:port` for a custom port. Confirm the GitHub runner can reach the authorized SSH endpoint.
-7. Set the repository variable `PRODUCTION_DEPLOY_ENABLED=true`. Run **CI and production deployment** on `main` from Actions to register the first automated release. Record the observed results in [TODO.md](../TODO.md).
+6. On the shared VM, install [poll-production.sh](../scripts/poll-production.sh) as `/usr/local/sbin/dabinocloud-poll-production`. Run it as a systemd oneshot with a timer that waits at least two minutes after each run. Keep the GitHub variable `PRODUCTION_DEPLOY_ENABLED` unset for this setup. The timer only needs outbound HTTPS.
+
+The shared VM applies the Dabino Caddy site from `/etc/dabinocloud-edge.caddy`. The `dabinocloud-edge.timer` restores the network attachment and validated combined Caddy configuration when the KarBejoor edge container is recreated. Check deployment and edge logs with `journalctl -u dabinocloud-production -u dabinocloud-edge`.
+
+To use the optional SSH deployment on another installation, configure the GitHub `production` environment for `main`, set `DEPLOY_HOST`, `DEPLOY_USER` and optionally `DEPLOY_PORT`, and add `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` using an independently verified host key. Confirm the runner can reach the endpoint before setting `PRODUCTION_DEPLOY_ENABLED=true`.
 
 ### Subsequent releases
 
-GitHub Actions uses Ubuntu 24.04 for Playwright compatibility. CI runs .NET and PostgreSQL integration tests, the provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The release step sends the tracked source for the verified commit with the pinned SSH host key. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. The credentials, backup files, and release state live outside Git. Transfer the backup snapshots to private storage as part of the server's backup routine.
+GitHub Actions uses Ubuntu 24.04 for Playwright compatibility. CI runs .NET and PostgreSQL integration tests, provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The timer verifies CI for the exact revision and confirms the fetched commit before extracting it. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. Credentials, backup files, and release state live outside Git.
 
 ## Standalone Linux VM
 

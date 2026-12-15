@@ -60,18 +60,18 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 
 - [x] **L1 — English and Persian.** Localized the staff interface and Billing Replay, added a persistent language switch, and mirrored the layout in Persian. Playwright verified the 320 px layout, both directions, persistent language, and the selected billing replay hour across reloads.
 - [x] **L2 — Dabino branding.** Applied Dabino and دابینو to the sign-in and workspace brand and the page title. Playwright verified both languages across a reload and the in-place language switch.
-- [ ] **P1 — Production DNS cutover.** The requested production hostname is `dabino.ir`. Public DNS at `1.1.1.1` returned `185.204.169.136` for the apex on 2026-12-15. The previously created `billing.dabino.ir` record resolves to the production VM at `37.152.177.254`. Switch the apex after verifying the application behind the shared edge and confirm public HTTPS.
+- [x] **P1 — Production DNS cutover.** The apex A record moved from `185.204.169.136` to `37.152.177.254` on 2026-12-15. The public resolver at `1.1.1.1` returned the new address, and `https://dabino.ir/healthz` passed over verified TLS.
 - [x] **P2 — GitHub and remote CI.** Pushed the changes to `main` and verified all CI steps on Ubuntu 24.04. [GitHub Actions run](https://github.com/tahadavari/DabinoCloud/actions/runs/49503347759)
-- [ ] **P3 — Enable production releases.** Validated the shared-edge Compose configuration locally through containerized Caddy, including readiness, production auth settings, and Persian SSR. Created the GitHub `production` environment with a `main` branch policy and host/user variables. Add the deployment SSH key and verified host key after server setup, then enable production releases.
+- [x] **P3 — Enable production releases.** Enabled and started the production polling service and the shared-edge reconciliation service on the VM. The production service checks for successful CI on the current `main` revision and activates it through the release script.
 
 ## Verification and handover (§§15–27, 29–31)
 
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).
-- [ ] **V2 — Public deployment (blocked).** SSH to `37.152.177.254:22` timed out from this workspace on 2026-12-15. The ArvanCloud console reaches the operating system login prompt on `karbejoorsimin`. An authorized OS login is required to install the shared ingress and activate the production workflow. Verify public HTTPS and staff access after release. [Deployment runbook](docs/deployment.md)
+- [x] **V2 — Public deployment.** Deployed `406a7e4` to the shared VM and verified the Dabino HTML title, public HTTPS readiness, disabled demo mode and authenticated owner access on 2026-12-15. [Deployment runbook](docs/deployment.md)
 - [x] **V3 — Documentation.** Added startup and test instructions, ADRs, billing-dispute SQL and UI procedure, live demo, and interview guide with 26 questions and six change scenarios.
 - [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid architecture, data, lifecycle, and sequence diagrams and verified the [13-slide PDF](docs/presentation/mini-cloud-billing-desk.pdf) with its editable HTML source.
 - [x] **V5 — Audit.** Updated [the requirements matrix](docs/requirements-matrix.md) and [the verification record](docs/verification.md), reviewed the checked-in files, and kept unsquashed milestone history. The remaining public and optional work is tracked above.
 
-## External prerequisites
+## Production maintenance
 
-- Production still needs reachable authorized SSH access, the shared Caddy route, and the GitHub `production` environment SSH secrets.
+- The VM polls GitHub over HTTPS. The shared-edge service reconnects and reloads Caddy when its container changes.
