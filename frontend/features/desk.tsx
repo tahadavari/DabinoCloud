@@ -11,6 +11,7 @@ import { ActionButton, ErrorState, Grid, IconTile, Loading, PageHeading, Panel, 
 import { Operations } from './operations';
 import { IpPool } from './ips';
 import { CustomerPage, CustomersPage, ServerPage, ServersPage } from './records';
+import { BillingReplay, ReplayLink } from './replay';
 
 interface Session { username: string; role: 'Owner' | 'Support' | 'Viewer' }
 interface DashboardData {
@@ -58,13 +59,15 @@ function Workspace() {
   const { username, role } = session.data;
   const owner = role === 'Owner';
   const manage = role !== 'Viewer';
-  const [, section, id] = page.split('/');
+  const [, section, id, replayEntryId] = page.split('/');
+  const replay = section === 'billing' && id === 'replay' && replayEntryId;
   const items = navigation.filter(item => owner || item.href !== '/operations');
   const active = items.find(item => item.href === '/' ? page === '/' : page === item.href || page.startsWith(`${item.href}/`));
   let content: ReactNode;
   if (section === 'servers') content = id ? <ServerPage key={id} id={id} manage={manage} /> : <ServersPage manage={manage} />;
   else if (section === 'customers') content = id ? <CustomerPage key={id} id={id} manage={manage} owner={owner} /> : <CustomersPage manage={manage} />;
   else if (section === 'ips') content = <IpPool manage={manage} selected={params.get('ip')} />;
+  else if (replay) content = <BillingReplay key={page} id={replay} />;
   else if (section === 'operations' && owner) content = <Operations />;
   else if (!section) content = <Dashboard owner={owner} />;
   else content = <PageHeading title="Page unavailable" actions={<Link className="button secondary" href="/">Go to overview</Link>} />;
@@ -91,7 +94,7 @@ function Workspace() {
         <div className="topbar-inner">
           <div className="topbar-brand"><Brand /></div>
           <div className="workspace-crumb"><span>Workspace</span><ChevronRight size={14} aria-hidden="true" />
-            {active && id ? <Link href={active.href}>{active.label}</Link> : <strong>{active?.label ?? 'Page unavailable'}</strong>}</div>
+            {active && id ? <Link href={active.href}>{active.label}</Link> : <strong>{active?.label ?? (replay ? 'Billing Replay' : 'Page unavailable')}</strong>}</div>
           <div className="topbar-right"><span className="timezone" title="All times are shown in UTC"><Clock3 size={15} /> UTC</span>
             <div className="mobile-account"><span className="mobile-role">{role}</span>{logoutButton}</div>
           </div>
@@ -190,11 +193,11 @@ function Dashboard({ owner }: { owner: boolean }) {
           <Metric icon={Clock3} label="Uncertain operations" value={counts.uncertain} href={review} tone="amber" />
         </div>
         <Panel title="Recent billing activity" description="Latest wallet movements across all customers." className="table-panel">
-          <Grid headers={['Customer', 'Movement', 'Amount', 'Time (UTC)']} empty="No billing activity yet."
+          <Grid headers={['Customer', 'Movement', 'Amount', 'Time (UTC)', 'Evidence']} empty="No billing activity yet."
             rows={activity.map(entry => {
               const debit = entry.amount.startsWith('-');
               return [entry.customerName, <span key={entry.id} className="movement"><IconTile icon={debit ? ArrowUpRight : ArrowDownLeft} tone={debit ? 'neutral' : 'green'} />{entry.kind.replaceAll('_', ' ')}</span>,
-                <span key="amount" className={debit ? 'amount' : 'amount credit'}>{minor(entry.amount)}</span>, timestamp(entry.occurredAt)];
+                <span key="amount" className={debit ? 'amount' : 'amount credit'}>{minor(entry.amount)}</span>, timestamp(entry.occurredAt), <ReplayLink key="replay" id={entry.id} />];
             })} />
         </Panel>
       </div>;

@@ -50,6 +50,12 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 - [x] **UX2 — Page-specific workflows.** Redesigned fleet and customer lists, customer and server detail, IP assignment, and operations. Four Playwright cases passed, including customer and server creation, USD top-up, IP transfer, termination confirmation, asynchronous list states, and keyboard navigation.
 - [x] **UX3 — Design handover.** Updated [DESIGN.md](DESIGN.md) with per-screen design, responsive behavior, and the proposed Billing Replay feature. The production frontend build, static checks, and automated accessibility samples passed.
 
+## Billing Replay
+
+- [x] **BR1 — Historical evidence.** Read the selected ledger entry, recorded payer and rate, related IP intervals, and confirmed server timestamps. The PostgreSQL test covers usage, refunds, and wallet credits.
+- [x] **BR2 — Interactive replay.** Linked the desk’s billing views to a shareable, responsive UTC timeline with selectable hours, IP history, and payer explanations. Pending provider termination is shown explicitly.
+- [x] **BR3 — Verify and document.** Exercised the cross-customer transfer, refund context, keyboard hour selection, and narrow viewport. Updated [DESIGN.md](DESIGN.md) and [the verification record](docs/verification.md).
+
 ## Verification and handover (§§15–27, 29–31)
 
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).

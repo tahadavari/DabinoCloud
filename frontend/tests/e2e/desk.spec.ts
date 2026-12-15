@@ -11,7 +11,7 @@ async function mutate(request: APIRequestContext, path: string, data?: unknown, 
   return result.status() === 204 ? undefined : result.json();
 }
 
-test('staff browser workflow bills confirmed usage and reconciles a dishonest create', async ({ page, context }) => {
+test('staff workflow reconciles usage and replays payers across an IP transfer', async ({ page, context }) => {
   await page.goto('/');
   await page.getByLabel('Username').fill('owner');
   await page.getByLabel('Password', { exact: true }).fill('Local-Owner-Desk-2026!');
@@ -34,6 +34,11 @@ test('staff browser workflow bills confirmed usage and reconciles a dishonest cr
   await topUp.getByRole('button', { name: 'Top up wallet' }).click();
   await expect(topUp).not.toBeVisible();
   await expect(page.getByRole('cell', { name: '$25.00' })).toBeVisible();
+  await page.getByRole('row').filter({ hasText: '$25.00' }).getByRole('link', { name: 'Replay' }).click();
+  await expect(page.getByRole('heading', { name: 'Billing Replay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Wallet credited' })).toBeVisible();
+  // A reused pool address can still have an hour purchased by an earlier scenario.
+  await mutate(context.request, '/ops/clock', { minutes: 61 });
   await mutate(context.request, '/ops/faults', { beforeRate: 0, afterRate: 0, latencySeconds: 0, nextFailure: 'after' }, 'PUT');
   await page.goto('/servers');
   await page.getByRole('button', { name: 'Create server' }).click();
@@ -80,6 +85,32 @@ test('staff browser workflow bills confirmed usage and reconciles a dishonest cr
   await expect(page.getByRole('heading', { name: 'Money movements' })).toBeVisible();
   await expect(page.getByRole('cell', { name: '$25.00' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'server charge' })).toHaveCount(2);
+
+  const ledger = await (await context.request.get(`/api/customers/${first.id}/ledger`)).json();
+  const firstIpCharge = ledger.find((entry: { resourceId: string; kind: string }) => entry.resourceId === extra.id && entry.kind === 'ip_charge');
+  expect(firstIpCharge, 'The first customer purchased the hour for the transferred IP').toBeDefined();
+  await page.locator(`a[href="/billing/replay/${firstIpCharge.id}"]`).click();
+  await expect(page.getByRole('heading', { name: 'Billing Replay' })).toBeVisible();
+  const payer = page.getByRole('region', { name: 'Why this payer?' });
+  await expect(payer).toContainText(`Acme ${suffix}`);
+  await expect(payer).toContainText('next eligible hour');
+  const transfer = page.getByRole('listitem').filter({ hasText: `web-${suffix} (Acme ${suffix}) → db-${suffix} (Beta ${suffix})` });
+  await expect(transfer.getByText('Assignment changed', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 760 });
+  const nextPayer = page.getByRole('region', { name: 'Recorded hours' }).getByRole('button', { name: new RegExp(`Beta ${suffix}`) });
+  await nextPayer.focus();
+  await nextPayer.press('Enter');
+  await expect(nextPayer).toHaveAttribute('aria-pressed', 'true');
+  await expect(payer).toContainText(`Beta ${suffix}`);
+  await expect(page).toHaveURL(/[?&]hour=/);
+  await page.reload();
+  await expect(payer).toContainText(`Beta ${suffix}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const refund = await mutate(context.request, `/customers/${first.id}/refunds`, { amount: 5, originalEntryId: firstIpCharge.id }, 'POST', crypto.randomUUID());
+  await page.goto(`/billing/replay/${refund.id}`);
+  await expect(page.getByRole('link', { name: 'Open original charge' })).toHaveAttribute('href', `/billing/replay/${firstIpCharge.id}`);
+  await expect(payer).toContainText(`Acme ${suffix}`);
 
   await page.goto(`/servers/${a.id}`);
   await page.getByRole('button', { name: 'Terminate server' }).click();

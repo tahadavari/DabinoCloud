@@ -7,6 +7,7 @@ import { useDeferredValue, useRef, useState } from 'react';
 import { ActionButton, Dialog, Feedback, Grid, IconTile, PageHeading, Pagination, Panel, Result, Status,
   minor, submitForm, timestamp, useAction, useRead } from './common';
 import { type PageResult, type ServerRow, ServerSearch } from './server-search';
+import { ReplayLink } from './replay';
 
 interface Customer { id: string; email: string; name: string; statuses: string[]; balance: string }
 interface Ledger { id: string; amount: string; kind: string; occurredAt: string; note?: string }
@@ -169,14 +170,14 @@ export function CustomerPage({ id, manage, owner }: { id: string; manage: boolea
         </Panel>
         <CustomerStatuses customer={customer} manage={manage} />
       </div>
-      <Panel title="Money movements" className="table-panel">
-        <Result query={ledger} loading="Loading money movements…">{entries => <Grid headers={['Type', 'Amount', 'Time (UTC)', 'Note']} empty="No wallet entries."
+      <div id="ledger"><Panel title="Money movements" className="table-panel">
+        <Result query={ledger} loading="Loading money movements…">{entries => <Grid headers={['Type', 'Amount', 'Time (UTC)', 'Note', 'Evidence']} empty="No wallet entries."
           rows={entries.map(entry => {
             const debit = entry.amount.startsWith('-');
             return [<span className="movement" key={entry.id}><IconTile icon={debit ? ArrowUpRight : ArrowDownLeft} tone={debit ? 'neutral' : 'green'} />{entry.kind.replaceAll('_', ' ')}</span>,
-              <span className={debit ? 'amount' : 'amount credit'} key="amount">{minor(entry.amount)}</span>, timestamp(entry.occurredAt), entry.note || '—'];
+              <span className={debit ? 'amount' : 'amount credit'} key="amount">{minor(entry.amount)}</span>, timestamp(entry.occurredAt), entry.note || '—', <ReplayLink key="replay" id={entry.id} />];
           })} />}</Result>
-      </Panel>
+      </Panel></div>
       <Panel title="Servers" className="table-panel" actions={<Link className="button secondary" href={`/servers?customerId=${id}`}>Open in inventory</Link>}>
         <Result query={servers} loading="Loading customer servers…">{result => <Grid headers={['Server', 'Status']} empty="This customer has no servers."
           rows={result.items.map(server => [<Link className="resource-link" key={server.id} href={`/servers/${server.id}`}><IconTile icon={Server} /><strong>{server.name}</strong></Link>, <Status key="status" value={server.status} />])} />}</Result>
@@ -216,8 +217,9 @@ export function ServerPage({ id, manage }: { id: string; manage: boolean }) {
         ])} />
       </Panel>
       <Panel title="Billing history" className="table-panel">
-        <Grid headers={['Resource', 'Price', 'Start (UTC)', 'End (UTC)']} empty="No usage charges."
-          rows={billing.map(item => [item.resourceKind === 'ip' ? 'IP address' : 'Server', minor(item.price), timestamp(item.hourStart), timestamp(item.hourEnd)])} />
+        <Grid headers={['Resource', 'Price', 'Start (UTC)', 'End (UTC)', 'Evidence']} empty="No usage charges."
+          rows={billing.map(item => [item.resourceKind === 'ip' ? 'IP address' : 'Server', minor(item.price), timestamp(item.hourStart), timestamp(item.hourEnd),
+            <ReplayLink key={item.ledgerEntryId} id={item.ledgerEntryId} />])} />
       </Panel>
       <Panel title="Infrastructure operations" className="table-panel">
         <Grid headers={['Action', 'Status', 'Attempts', 'Latest error']} empty="No infrastructure operations."

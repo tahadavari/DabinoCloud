@@ -1,6 +1,6 @@
 # Investigate a disputed IP charge
 
-Ask for the customer identity, IP address, and the reported removal time with its timezone. Normalize the time to UTC. In the UI, open **IP pool**, select the address, and use assignment history to confirm the server and customer. Inspect **Money movements** on the customer page and **Billing history** on the server page.
+Ask for the customer identity, IP address, and the reported removal time with its timezone. Normalize the time to UTC. In the customer's **Money movements**, select **Replay** on the disputed debit. Use the UTC timeline and **Recorded hours** to compare assignment changes with the purchased windows. **Why this payer?** shows the recorded payer, source server, and rate. You can share the internal replay URL with another staff member to open the selected range and hour. The IP pool also retains the full assignment history for the address.
 
 The following `psql` queries work against the billing schema. Set `ip`, `customer_email`, `from_utc`, and `to_utc` to the values for the dispute. Include the hour preceding the reported release when choosing the window.
 

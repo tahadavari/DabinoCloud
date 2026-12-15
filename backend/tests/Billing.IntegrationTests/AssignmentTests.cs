@@ -85,6 +85,78 @@ public sealed class AssignmentTests(PostgresFixture fixture) : IClassFixture<Pos
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
     }
 
+    [Fact]
+    public async Task ReplayUsesRecordedPayersAfterTransferAndFollowsRefundsToOriginalCharge()
+    {
+        var movedAt = await Now();
+        var start = movedAt.AddMinutes(-20);
+        var from = await AddServer(start);
+        var to = await AddServer(start);
+        await using var db = await fixture.Data.OpenConnectionAsync(ct);
+        var ip = await AddIp(db, from, start);
+        await AddIp(db, from, start);
+        await AddIp(db, to, start);
+        using var owner = await Login("owner");
+        var csrf = await Csrf(owner);
+        using var move = await Send(owner, $"/api/ips/{ip}/assignment", new { serverId = to.Id, expectedVersion = 1 }, csrf, HttpMethod.Put);
+        move.EnsureSuccessStatusCode();
+        var engine = fixture.App.Services.GetRequiredService<BillingEngine>();
+        Assert.Equal(2, await engine.Process("ip", ip, start.AddMinutes(70), ct));
+        Assert.Equal(1, await engine.Process("server", from.Id, start.AddMinutes(40), ct));
+
+        var ipDebit = await db.One<Guid>("""
+            SELECT ledger_entry_id FROM billing_hours WHERE resource_id = @ip AND customer_id = @customer
+            """, new { ip, customer = from.Customer }, ct);
+        var serverDebit = await db.One<Guid>("SELECT ledger_entry_id FROM billing_hours WHERE resource_id = @id", new { from.Id }, ct);
+        await db.Write("UPDATE servers SET state = 'terminating', desired_state = 'terminated' WHERE id = @id", new { from.Id }, ct);
+        using var viewer = await Login("viewer");
+        using var anonymous = fixture.App.CreateClient();
+        using var unauthorized = await anonymous.GetAsync($"/api/ledger/{ipDebit}/replay", ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        using var invalid = await viewer.GetAsync($"/api/ledger/{ipDebit}/replay?window=1&window=2", ct);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        var replay = await viewer.GetFromJsonAsync<JsonElement>($"/api/ledger/{ipDebit}/replay", ct);
+        var timeline = replay.GetProperty("timeline");
+        var anchor = timeline.GetProperty("anchor");
+        var hours = timeline.GetProperty("hours").EnumerateArray().ToArray();
+        var assignments = timeline.GetProperty("assignments").EnumerateArray().ToArray();
+        Assert.Equal(ipDebit, anchor.GetProperty("ledgerEntryId").GetGuid());
+        Assert.Equal(new[] { from.Customer, to.Customer }, hours.Select(hour => hour.GetProperty("customerId").GetGuid()));
+        Assert.Equal(new[] { start, start.AddHours(1) }, hours.Select(hour => hour.GetProperty("hourStart").GetDateTime()));
+        Assert.All(hours, hour => Assert.Equal("12", hour.GetProperty("price").GetString()));
+        Assert.Equal(movedAt, assignments[0].GetProperty("endsAt").GetDateTime());
+        Assert.Equal(movedAt, assignments[1].GetProperty("startsAt").GetDateTime());
+        Assert.Equal(assignments[0].GetProperty("id").GetGuid(), anchor.GetProperty("assignmentId").GetGuid());
+        Assert.Equal(new[] { from.Id, to.Id }.Order(), timeline.GetProperty("servers").EnumerateArray()
+            .Select(server => server.GetProperty("id").GetGuid()).Order());
+        var sourceServer = timeline.GetProperty("servers").EnumerateArray().Single(server => server.GetProperty("id").GetGuid() == from.Id);
+        Assert.Equal("terminating", sourceServer.GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, sourceServer.GetProperty("stoppedAt").ValueKind);
+
+        var serverReplay = await viewer.GetFromJsonAsync<JsonElement>($"/api/ledger/{serverDebit}/replay", ct);
+        var serverTimeline = serverReplay.GetProperty("timeline");
+        Assert.Equal("server", serverTimeline.GetProperty("anchor").GetProperty("resourceKind").GetString());
+        Assert.Contains(serverTimeline.GetProperty("hours").EnumerateArray(), hour => hour.GetProperty("ledgerEntryId").GetGuid() == ipDebit);
+        var later = await viewer.GetFromJsonAsync<JsonElement>($"/api/ledger/{ipDebit}/replay?window=1", ct);
+        Assert.Equal(0, later.GetProperty("timeline").GetProperty("hours").GetArrayLength());
+
+        using var refund = await Send(owner, $"/api/customers/{from.Customer}/refunds", new { amount = 5, originalEntryId = ipDebit }, csrf, key: "replay-refund");
+        refund.EnsureSuccessStatusCode();
+        var refundId = (await refund.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("id").GetGuid();
+        var refunded = await viewer.GetFromJsonAsync<JsonElement>($"/api/ledger/{refundId}/replay", ct);
+        Assert.Equal("5", refunded.GetProperty("entry").GetProperty("amount").GetString());
+        Assert.Equal(ipDebit, refunded.GetProperty("original").GetProperty("id").GetGuid());
+        Assert.Equal(from.Customer, refunded.GetProperty("timeline").GetProperty("anchor").GetProperty("customerId").GetGuid());
+
+        using var topUp = await Send(owner, $"/api/customers/{from.Customer}/top-ups", new { amount = 200 }, csrf, key: "replay-topup");
+        topUp.EnsureSuccessStatusCode();
+        var topUpId = (await topUp.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("id").GetGuid();
+        var credited = await viewer.GetFromJsonAsync<JsonElement>($"/api/ledger/{topUpId}/replay", ct);
+        Assert.Equal("top_up", credited.GetProperty("entry").GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, credited.GetProperty("timeline").ValueKind);
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(1, 1)]

@@ -19,3 +19,9 @@ Public HTTPS and Linux VM certificate issuance are pending VM access. The [runbo
 ## Admin redesign
 
 The production frontend image was rebuilt and served through the local Compose stack. TypeScript, ESLint, both Vitest tests, and all four Playwright tests passed. The real-store browser workflow exercised customer and server creation, a USD top-up, IP transfer, and the server termination confirmation. Playwright checked the workspace routes at 320, 375, 768, 1024, 1440, and 1920 CSS pixels. A 780 × 360 landscape check exercised keyboard opening, Escape, focus restoration, and reduced motion. The automated axe-core checks found zero WCAG 2.0 and 2.1 A/AA rule violations in the sampled desktop views, mobile inventory and overview pages, and the IP assignment dialog. Desktop and mobile captures were also inspected visually.
+
+## Billing Replay · 15 December 2026
+
+- The Release .NET suite passed all 19 cases. The new PostgreSQL replay test verified read authorization, historical payer selection across a transfer, server and IP evidence, pending termination, the original debit for refunds, and the wallet credit view.
+- Both Vitest cases, TypeScript, ESLint, and all four Playwright cases passed. The browser workflow opened replay from the ledger, selected the destination payer with the keyboard at 320 px, reloaded the URL to restore the selected hour, and checked both the wallet credit and refund views. The scenario advances the clock past any purchased hours left by earlier local runs before provisioning its servers.
+- Chrome replay checks at 320, 768, and 1440 CSS pixels found zero horizontal overflow and zero axe-core violations in the sampled WCAG 2.0 and 2.1 A/AA rules. The production frontend image and Release API ran through Compose locally. The API used the cached .NET runtime after the new base-image download slowed the build.

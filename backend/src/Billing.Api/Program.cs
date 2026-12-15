@@ -150,6 +150,7 @@ if (demo) app.MapOpenApi("/api/openapi/{documentName}.json").RequireAuthorizatio
 var api = app.MapGroup("/api").RequireAuthorization();
 Staff.Map(api);
 Customers.Map(api);
+BillingReplay.Map(api);
 Servers.Map(api);
 Ips.Map(api);
 Operations.Map(api);
