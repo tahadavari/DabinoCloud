@@ -122,13 +122,18 @@ const demoRoles = ['Owner', 'Support', 'Viewer'] as const;
 
 function Login() {
   const { t } = useLocale();
-  const config = useRead<{ demo: boolean }>('/auth/config');
+  const config = useRead<{ demo: boolean; demoUrl?: string }>('/auth/config');
+  const requestedRole = useSearchParams().get('role');
   const client = useQueryClient();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [credentials, setCredentials] = useState<{ username: string; password: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const login = useMutation({ mutationFn: (input: { username: string; password: string }) => mutate<Session>('/auth/login', 'POST', input),
     onSuccess: session => client.setQueryData(['/auth/me'], session) });
+  const demoUrl = config.data?.demoUrl;
+  const preset = config.data?.demo && demoRoles.find(role => role.toLowerCase() === requestedRole);
+  const { username, password } = credentials ?? (preset
+    ? { username: preset.toLowerCase(), password: `Local-${preset}-Desk-2026!` }
+    : { username: '', password: '' });
 
   return <main className="login-page" id="main-content">
     <div className="login-workspace">
@@ -136,22 +141,27 @@ function Login() {
       <div className="login-form-area">
         <h1>{t("Sign in")}</h1><p>{t("Access your cloud billing workspace.")}</p>
         <form className="form-stack" onSubmit={event => submitForm(event, () => login.mutate({ username, password }))}>
-          <label>{t("Username")}<input name="username" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
+          <label>{t("Username")}<input name="username" autoComplete="username" value={username} onChange={event => setCredentials({ username: event.target.value, password })} required /></label>
           <label htmlFor="login-password">{t("Password")}</label>
           <div className="password-control">
             <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
-              value={password} onChange={event => setPassword(event.target.value)} required />
+              value={password} onChange={event => setCredentials({ username, password: event.target.value })} required />
             <button type="button" className="button ghost icon-button" aria-label={showPassword ? t("Hide password") : t("Show password")}
               onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           </div>
           {login.error && <p role="alert" className="feedback error">{t(login.error.message)}</p>}
           <ActionButton busy={login.isPending}>{t("Sign in")} <ArrowRight size={17} /></ActionButton>
         </form>
-        {config.data?.demo && <details className="demo-accounts">
+        {config.data?.demo ? <details className="demo-accounts">
           <summary>{t("Use a demo account")} <ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="demo-roles">{demoRoles.map(role => <button disabled={login.isPending} className="button secondary" key={role} onClick={() => {
-            setUsername(role.toLowerCase()); setPassword(`Local-${role}-Desk-2026!`); login.reset();
+            setCredentials({ username: role.toLowerCase(), password: `Local-${role}-Desk-2026!` }); login.reset();
           }}>{t(role)}</button>)}</div>
+        </details> : demoUrl && <details className="demo-accounts">
+          <summary>{t("Use a demo account")} <ChevronDown size={16} aria-hidden="true" /></summary>
+          <p className="demo-hint">{t("Try a role in the shared demo workspace.")}</p>
+          <div className="demo-roles">{demoRoles.map(role => <a key={role} className="button secondary"
+            href={`${demoUrl}/?role=${role.toLowerCase()}`}>{t(role)}</a>)}</div>
         </details>}
       </div>
     </div>

@@ -30,7 +30,11 @@ internal static class Staff
             role = context.User.FindFirstValue(ClaimTypes.Role)
         });
         api.MapGet("/auth/config", (IConfiguration configuration) =>
-            new { demo = configuration.GetValue<bool>("Demo:Enabled") }).AllowAnonymous();
+            new
+            {
+                demo = configuration.GetValue<bool>("Demo:Enabled"),
+                demoUrl = configuration["PublicDemo:Url"]
+            }).AllowAnonymous();
         api.MapPost("/auth/login", Login).AllowAnonymous().RequireRateLimiting("login");
         api.MapPost("/auth/logout", async (HttpContext context) =>
         {

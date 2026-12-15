@@ -1,0 +1,25 @@
+services:
+  db:
+    mem_limit: 384m
+    cpus: 0.75
+  infrastructure:
+    mem_limit: 256m
+    cpus: 0.50
+    environment:
+      INFRA_ENABLE_FAULT_CONTROLS: 'true'
+  api:
+    mem_limit: 384m
+    cpus: 0.75
+    environment:
+      Demo__Enabled: 'true'
+      Clock__Simulated: 'true'
+  frontend:
+    mem_limit: 256m
+    cpus: 0.50
+  proxy:
+    mem_limit: 64m
+    cpus: 0.25
+    networks:
+      ingress:
+        aliases: !override
+          - dabinocloud-demo-proxy

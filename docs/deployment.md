@@ -26,6 +26,12 @@ The shared VM applies the Dabino Caddy site from `/etc/dabinocloud-edge.caddy`. 
 
 To use the optional SSH deployment on another installation, configure the GitHub `production` environment for `main`, set `DEPLOY_HOST`, `DEPLOY_USER` and optionally `DEPLOY_PORT`, and add `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` using an independently verified host key. Confirm the runner can reach the endpoint before setting `PRODUCTION_DEPLOY_ENABLED=true`.
 
+### Public demo
+
+The sign-in page links all three demo roles to `https://demo.dabino.ir` when `DESK_DEMO_URL` is set in the production environment file. Set up a separate `/srv/dabinocloud/.env.demo` with that hostname, its own database passwords and provider token, and a distinct `DESK_EDGE_SUBNET` and `DESK_PROXY_IP`. Leave the demo account usernames and passwords unset to use the built-in presets. The release script serves the demo with a separate Compose project and storage, and the same release images as production. The demo has its own clock, provider state, and cookie signing keys. All demo visitors share the sample workspace.
+
+Point `demo.dabino.ir` at the production VM and add a separate Caddy site that proxies to `dabinocloud-demo-proxy:80`. Include `X-Robots-Tag: noindex, nofollow` on that site. Production keeps demo mode disabled.
+
 ### Subsequent releases
 
 GitHub Actions uses Ubuntu 24.04 for Playwright compatibility. CI runs .NET and PostgreSQL integration tests, provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The timer verifies CI for the exact revision and confirms the fetched commit before extracting it. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. Credentials, backup files, and release state live outside Git.

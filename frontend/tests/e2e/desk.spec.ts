@@ -171,6 +171,26 @@ test('locale persists from the login screen and localizes the mobile workspace',
   await expect(page).toHaveURL(/\/servers\?status=running$/);
 });
 
+test('public demo links select the requested role on the demo login only', async ({ page }) => {
+  await page.route('**/api/auth/config', route => route.fulfill({
+    json: { demo: false, demoUrl: 'https://demo.dabino.ir' },
+  }));
+  await page.goto('/?role=owner');
+  await page.getByText('Use a demo account').click();
+  await expect(page.getByRole('link', { name: 'Owner', exact: true })).toHaveAttribute('href', 'https://demo.dabino.ir/?role=owner');
+  await expect(page.getByRole('link', { name: 'Support', exact: true })).toHaveAttribute('href', 'https://demo.dabino.ir/?role=support');
+  await expect(page.getByRole('link', { name: 'Viewer', exact: true })).toHaveAttribute('href', 'https://demo.dabino.ir/?role=viewer');
+  await expect(page.getByLabel('Username')).toHaveValue('');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+
+  await page.unroute('**/api/auth/config');
+  await page.goto('/?role=viewer');
+  await expect(page.getByLabel('Username')).toHaveValue('viewer');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Operations', exact: true })).toHaveCount(0);
+});
+
 test('server search distinguishes loading, empty results, and API failure', async ({ page, context }) => {
   await mutate(context.request, '/auth/login', { username: 'viewer', password: 'Local-Viewer-Desk-2026!' });
   const emptyReply = Promise.withResolvers<void>();

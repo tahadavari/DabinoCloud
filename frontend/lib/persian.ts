@@ -83,6 +83,7 @@ export const persian: Readonly<Record<string, string>> = {
   "Hide password": "پنهان کردن رمز عبور",
   "Show password": "نمایش رمز عبور",
   "Use a demo account": "استفاده از حساب آزمایشی",
+  "Try a role in the shared demo workspace.": "یک نقش را در محیط آزمایشی مشترک امتحان کنید.",
   "Monitor your server fleet, IP capacity, and recent billing activity.": "وضعیت سرورها، ظرفیت IP و آخرین گردش‌های مالی را بررسی کنید.",
   "Loading overview…": "در حال بارگذاری نمای کلی…",
   "Server fleet": "ناوگان سرورها",

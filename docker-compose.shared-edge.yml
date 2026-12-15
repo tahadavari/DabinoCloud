@@ -14,6 +14,7 @@ services:
       Demo__Enabled: 'false'
       Clock__Simulated: 'false'
       Authentication__SecureCookies: 'true'
+      PublicDemo__Url: ${DESK_DEMO_URL:-}
   frontend:
     image: dabinocloud-frontend:${RELEASE_SHA:?Set RELEASE_SHA}
   proxy:

@@ -30,6 +30,8 @@ jobs:
           bash -n scripts/release.sh
           DESK_DOMAIN=dabino.ir RELEASE_SHA="$GITHUB_SHA" docker compose \
             -f docker-compose.yml -f docker-compose.shared-edge.yml config --quiet
+          DESK_DOMAIN=demo.dabino.ir RELEASE_SHA="$GITHUB_SHA" docker compose \
+            -f docker-compose.yml -f docker-compose.shared-edge.yml -f docker-compose.shared-demo.yml config --quiet
       - name: Test backend
         run: |
           dotnet restore backend/Billing.slnx --locked-mode

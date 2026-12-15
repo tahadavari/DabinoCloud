@@ -280,6 +280,7 @@ a.metric:hover { border-color: #9eabf1; text-decoration: none; }
 .demo-accounts summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; list-style: none; min-height: 44px;
   color: var(--muted); font-size: .875rem; font-weight: 630; cursor: pointer; }
 .demo-roles { display: flex; flex-wrap: wrap; gap: 7px; }
+.demo-hint { color: var(--muted); font-size: .85rem; margin: 0 0 10px; }
 .login-aside { display: grid; align-items: center; justify-items: center; overflow: hidden; position: relative; isolation: isolate; border-radius: 19px;
   background: radial-gradient(ellipse at 58% 40%, #3449a4 0%, transparent 62%), linear-gradient(146deg, #11172f, #17244b 55%, #151d45); }
 .login-aside::before { position: absolute; z-index: -1; inset: 0; content: ''; opacity: .3;
