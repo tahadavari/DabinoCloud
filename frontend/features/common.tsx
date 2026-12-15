@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '../lib/locale';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -51,11 +52,13 @@ export function IconTile({ icon: Icon, tone = 'neutral' }: { icon: LucideIcon; t
 }
 
 export function Status({ value }: { value: string }) {
-  return <span className="status" data-status={value}>{value.replaceAll('_', ' ')}</span>;
+  const { t } = useLocale();
+  return <span className="status" data-status={value}>{t(value.replaceAll('_', ' '))}</span>;
 }
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
-  return <div className="state" role="status" aria-live="polite"><LoaderCircle className="spin" size={24} aria-hidden="true" /><strong>{label}</strong></div>;
+  const { t } = useLocale();
+  return <div className="state" role="status" aria-live="polite"><LoaderCircle className="spin" size={24} aria-hidden="true" /><strong>{t(label)}</strong></div>;
 }
 
 export function Empty({ title, description }: { title: string; description?: string }) {
@@ -63,9 +66,10 @@ export function Empty({ title, description }: { title: string; description?: str
 }
 
 export function ErrorState({ error, retry, title = 'Something went wrong' }: { error: Error; retry: () => unknown; title?: string }) {
+  const { t } = useLocale();
   return <div className="state" role="alert">
-    <IconTile icon={AlertCircle} tone="danger" /><strong>{title}</strong><p>{error.message}</p>
-    <button className="button secondary" onClick={() => retry()}>Retry</button>
+    <IconTile icon={AlertCircle} tone="danger" /><strong>{t(title)}</strong><p dir="auto">{t(error.message)}</p>
+    <button className="button secondary" onClick={() => retry()}>{t("Retry")}</button>
   </div>;
 }
 
@@ -74,13 +78,14 @@ export function Result<T>({ query, children, loading }: {
   children: (data: T) => ReactNode;
   loading?: string;
 }) {
+  const { t } = useLocale();
   if (query.isPending) return <Loading label={loading} />;
   if (query.error && query.data === undefined) return <ErrorState error={query.error} retry={query.refetch} />;
   if (query.data === undefined) return null;
   return <>
     {query.error && <div className="feedback error refresh-warning" role="alert">
-      <AlertCircle size={18} aria-hidden="true" /><span>Refresh failed. Showing the last loaded data.</span>
-      <button className="button secondary" onClick={() => query.refetch()}>Retry</button>
+      <AlertCircle size={18} aria-hidden="true" /><span>{t("Refresh failed. Showing the last loaded data.")}</span>
+      <button className="button secondary" onClick={() => query.refetch()}>{t("Retry")}</button>
     </div>}
     {children(query.data)}
   </>;
@@ -97,12 +102,16 @@ export function Grid({ headers, rows, empty, hint }: { headers: string[]; rows: 
 }
 
 export function Pagination({ page, limit, total, onPage }: { page: number; limit: number; total: number; onPage: (page: number) => void }) {
-  return <nav className="pagination" aria-label="Result pages">
-    <span>{total > (page - 1) * limit ? `${((page - 1) * limit + 1).toLocaleString()}–${Math.min(page * limit, total).toLocaleString()} of ` : ''}{total.toLocaleString()} results</span>
+  const { t } = useLocale();
+  const from = (page - 1) * limit + 1;
+  return <nav className="pagination" aria-label={t("Result pages")}>
+    <span>{from <= total ? t('{from}–{to} of {total} results', {
+      from: from.toLocaleString(), to: Math.min(page * limit, total).toLocaleString(), total: total.toLocaleString(),
+    }) : t('{count} results', { count: total.toLocaleString() })}</span>
     <div className="pagination-controls">
-      <button className="button secondary icon-button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft size={17} /></button>
-      <span>Page {page}</span>
-      <button className="button secondary icon-button" aria-label="Next page" disabled={page * limit >= total} onClick={() => onPage(page + 1)}><ChevronRight size={17} /></button>
+      <button className="button secondary icon-button" aria-label={t("Previous page")} disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft size={17} /></button>
+      <span>{t("Page")} {page}</span>
+      <button className="button secondary icon-button" aria-label={t("Next page")} disabled={page * limit >= total} onClick={() => onPage(page + 1)}><ChevronRight size={17} /></button>
     </div>
   </nav>;
 }
@@ -110,6 +119,7 @@ export function Pagination({ page, limit, total, onPage }: { page: number; limit
 export function Dialog({ title, description, close, children, busy = false }: {
   title: string; description?: ReactNode; close: () => void; children: ReactNode; busy?: boolean;
 }) {
+  const { t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const details = useId();
@@ -125,7 +135,7 @@ export function Dialog({ title, description, close, children, busy = false }: {
   return <dialog ref={dialog} className="dialog" aria-labelledby={heading} aria-describedby={description ? details : undefined}
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <header className="dialog-heading"><div><h2 id={heading}>{title}</h2>{description && <p id={details}>{description}</p>}</div>
-      <button autoFocus className="button ghost icon-button" aria-label="Close dialog" disabled={busy} onClick={close}><X size={20} /></button>
+      <button autoFocus className="button ghost icon-button" aria-label={t("Close dialog")} disabled={busy} onClick={close}><X size={20} /></button>
     </header>
     {children}
   </dialog>;
@@ -153,6 +163,7 @@ export function submitForm(event: FormEvent<HTMLFormElement>, fn: (data: FormDat
 }
 
 export function Feedback({ action, success = 'Saved.' }: { action: ReturnType<typeof useAction>; success?: string }) {
-  if (action.isError) return <p role="alert" className="feedback error"><AlertCircle size={18} />{action.error.message}</p>;
-  return action.isSuccess ? <p role="status" className="feedback success"><CheckCircle2 size={18} />{success}</p> : null;
+  const { t } = useLocale();
+  if (action.isError) return <p role="alert" className="feedback error"><AlertCircle size={18} /><span dir="auto">{t(action.error.message)}</span></p>;
+  return action.isSuccess ? <p role="status" className="feedback success"><CheckCircle2 size={18} />{t(success)}</p> : null;
 }

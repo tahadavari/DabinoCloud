@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageSwitch, useLocale } from '../lib/locale';
 import { QueryClient, QueryClientProvider, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Clock3, Cloud, Eye, EyeOff,
   LayoutDashboard, LogOut, Network, Server, SlidersHorizontal, Users, Wallet, type LucideIcon } from 'lucide-react';
@@ -32,14 +33,20 @@ export function Desk() {
   return <QueryClientProvider client={client}><Workspace /></QueryClientProvider>;
 }
 
+export function LoadingWorkspace() {
+  return <div className="startup"><Loading label="Loading workspace…" /></div>;
+}
+
 function Brand() {
+  const { t } = useLocale();
   return <Link href="/" className="brand">
     <span className="brand-mark" aria-hidden="true"><Cloud size={22} strokeWidth={2.2} /></span>
-    <span className="brand-name">Mini-Cloud<small>Billing Desk</small></span>
+    <span className="brand-name">{t("Mini-Cloud")}<small>{t("Billing Desk")}</small></span>
   </Link>;
 }
 
 function Workspace() {
+  const { t } = useLocale();
   const page = usePathname();
   const params = useSearchParams();
   const session = useRead<Session>('/auth/me');
@@ -51,9 +58,9 @@ function Workspace() {
     router.replace('/');
   } });
 
-  if (session.isPending) return <div className="startup"><Loading label="Loading workspace…" /></div>;
+  if (session.isPending) return <LoadingWorkspace />;
   if (session.error instanceof ApiError && session.error.status === 401) return <Login />;
-  if (session.error || !session.data) return <div className="startup"><ErrorState title="Could not load the workspace"
+  if (session.error || !session.data) return <div className="startup"><ErrorState title={t("Could not load the workspace")}
     error={session.error ?? new Error('Session unavailable.')} retry={session.refetch} /></div>;
 
   const { username, role } = session.data;
@@ -70,38 +77,39 @@ function Workspace() {
   else if (replay) content = <BillingReplay key={page} id={replay} />;
   else if (section === 'operations' && owner) content = <Operations />;
   else if (!section) content = <Dashboard owner={owner} />;
-  else content = <PageHeading title="Page unavailable" actions={<Link className="button secondary" href="/">Go to overview</Link>} />;
+  else content = <PageHeading title={t("Page unavailable")} actions={<Link className="button secondary" href="/">{t("Go to overview")}</Link>} />;
 
-  const logoutButton = <ActionButton className="button ghost icon-button" aria-label="Sign out" title="Sign out"
+  const logoutButton = <ActionButton className="button ghost icon-button" aria-label={t("Sign out")} title={t("Sign out")}
     busy={signOut.isPending} onClick={() => signOut.mutate()}>{!signOut.isPending && <LogOut size={18} />}</ActionButton>;
 
   return <div className="workspace">
-    <a className="skip" href="#main-content">Skip to content</a>
+    <a className="skip" href="#main-content">{t("Skip to content")}</a>
     <aside className="sidebar">
       <div className="sidebar-brand"><Brand /></div>
-      <nav aria-label="Workspace" className="workspace-nav">
+      <nav aria-label={t("Workspace")} className="workspace-nav">
         {items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={active?.href === href ? 'page' : undefined}>
-          <Icon size={19} strokeWidth={1.9} aria-hidden="true" /><span>{label}</span>
+          <Icon size={19} strokeWidth={1.9} aria-hidden="true" /><span>{t(label)}</span>
         </Link>)}
       </nav>
       <div className="sidebar-account">
         <span className="avatar" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
-        <span className="account-name"><strong>{username}</strong><small>{role}</small></span>{logoutButton}
+        <span className="account-name"><strong dir="auto">{username}</strong><small>{t(role)}</small></span>{logoutButton}
       </div>
     </aside>
     <div className="workspace-body">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-brand"><Brand /></div>
-          <div className="workspace-crumb"><span>Workspace</span><ChevronRight size={14} aria-hidden="true" />
-            {active && id ? <Link href={active.href}>{active.label}</Link> : <strong>{active?.label ?? (replay ? 'Billing Replay' : 'Page unavailable')}</strong>}</div>
-          <div className="topbar-right"><span className="timezone" title="All times are shown in UTC"><Clock3 size={15} /> UTC</span>
-            <div className="mobile-account"><span className="mobile-role">{role}</span>{logoutButton}</div>
+          <div className="workspace-crumb"><span>{t("Workspace")}</span><ChevronRight size={14} aria-hidden="true" />
+            {active && id ? <Link href={active.href}>{t(active.label)}</Link> : <strong>{t(active?.label ?? (replay ? 'Billing Replay' : 'Page unavailable'))}</strong>}</div>
+          <div className="topbar-right"><span className="timezone" title={t("All times are shown in UTC")}><Clock3 size={15} /> UTC</span>
+            <LanguageSwitch />
+            <div className="mobile-account"><span className="mobile-role">{t(role)}</span>{logoutButton}</div>
           </div>
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>
-        {signOut.error && <p role="alert" className="feedback error">{signOut.error.message}</p>}
+        {signOut.error && <p role="alert" className="feedback error">{t(signOut.error.message)}</p>}
         {content}
       </main>
     </div>
@@ -111,6 +119,7 @@ function Workspace() {
 const demoRoles = ['Owner', 'Support', 'Viewer'] as const;
 
 function Login() {
+  const { t } = useLocale();
   const config = useRead<{ demo: boolean }>('/auth/config');
   const client = useQueryClient();
   const [username, setUsername] = useState('');
@@ -121,26 +130,26 @@ function Login() {
 
   return <main className="login-page" id="main-content">
     <div className="login-workspace">
-      <Brand />
+      <div className="login-toolbar"><Brand /><LanguageSwitch /></div>
       <div className="login-form-area">
-        <h1>Sign in</h1><p>Access your cloud billing workspace.</p>
+        <h1>{t("Sign in")}</h1><p>{t("Access your cloud billing workspace.")}</p>
         <form className="form-stack" onSubmit={event => submitForm(event, () => login.mutate({ username, password }))}>
-          <label>Username<input name="username" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
-          <label htmlFor="login-password">Password</label>
+          <label>{t("Username")}<input name="username" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
+          <label htmlFor="login-password">{t("Password")}</label>
           <div className="password-control">
             <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
               value={password} onChange={event => setPassword(event.target.value)} required />
-            <button type="button" className="button ghost icon-button" aria-label={showPassword ? 'Hide password' : 'Show password'}
+            <button type="button" className="button ghost icon-button" aria-label={showPassword ? t("Hide password") : t("Show password")}
               onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           </div>
-          {login.error && <p role="alert" className="feedback error">{login.error.message}</p>}
-          <ActionButton busy={login.isPending}>Sign in <ArrowRight size={17} /></ActionButton>
+          {login.error && <p role="alert" className="feedback error">{t(login.error.message)}</p>}
+          <ActionButton busy={login.isPending}>{t("Sign in")} <ArrowRight size={17} /></ActionButton>
         </form>
         {config.data?.demo && <details className="demo-accounts">
-          <summary>Use a demo account <ChevronDown size={16} aria-hidden="true" /></summary>
+          <summary>{t("Use a demo account")} <ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="demo-roles">{demoRoles.map(role => <button disabled={login.isPending} className="button secondary" key={role} onClick={() => {
             setUsername(role.toLowerCase()); setPassword(`Local-${role}-Desk-2026!`); login.reset();
-          }}>{role}</button>)}</div>
+          }}>{t(role)}</button>)}</div>
         </details>}
       </div>
     </div>
@@ -159,12 +168,13 @@ function Metric({ icon, label, value, href, tone }: { icon: LucideIcon; label: s
 }
 
 function Dashboard({ owner }: { owner: boolean }) {
+  const { t } = useLocale();
   const data = useRead<DashboardData>('/overview', 15000);
   const review = owner ? '/operations' : undefined;
 
   return <>
-    <PageHeading title="Overview" description="Monitor your server fleet, IP capacity, and recent billing activity." />
-    <Result query={data} loading="Loading overview…">{({ counts, activity }) => {
+    <PageHeading title={t("Overview")} description={t("Monitor your server fleet, IP capacity, and recent billing activity.")} />
+    <Result query={data} loading={t("Loading overview…")}>{({ counts, activity }) => {
       const capacity = counts.allocated + counts.available;
       const utilized = capacity ? Math.round(counts.allocated * 100 / capacity) : 0;
       return <div className="page-stack">
@@ -172,31 +182,31 @@ function Dashboard({ owner }: { owner: boolean }) {
           <section className="fleet-hero" aria-labelledby="fleet-heading">
             <div className="fleet-art" aria-hidden="true"><span /><span /><span /><span /><Server size={47} strokeWidth={1.35} /></div>
             <div className="fleet-content">
-              <div className="fleet-heading"><IconTile icon={Server} /><h2 id="fleet-heading">Server fleet</h2></div>
-              <div className="fleet-number"><strong>{counts.running.toLocaleString()}</strong><span>Running servers</span></div>
-              <div className="fleet-meta"><span>{counts.terminated.toLocaleString()} terminated</span><Link href="/servers" className="fleet-link">View servers <ArrowUpRight size={16} /></Link></div>
+              <div className="fleet-heading"><IconTile icon={Server} /><h2 id="fleet-heading">{t("Server fleet")}</h2></div>
+              <div className="fleet-number"><strong>{counts.running.toLocaleString()}</strong><span>{t("Running servers")}</span></div>
+              <div className="fleet-meta"><span>{t('{count} terminated', { count: counts.terminated.toLocaleString() })}</span><Link href="/servers" className="fleet-link">{t("View servers")} <ArrowUpRight size={16} /></Link></div>
             </div>
           </section>
           <section className="panel capacity" aria-labelledby="capacity-heading">
-            <div className="capacity-heading"><IconTile icon={Network} tone="blue" /><h2 id="capacity-heading">IP capacity</h2></div>
+            <div className="capacity-heading"><IconTile icon={Network} tone="blue" /><h2 id="capacity-heading">{t("IP capacity")}</h2></div>
             <div className="capacity-body">
               <div className="capacity-ring" style={{ backgroundImage: `conic-gradient(var(--accent) ${utilized}%, var(--track) 0)` }} aria-hidden="true"><span>{utilized}%</span></div>
-              <dl><div><dt>Allocated</dt><dd>{counts.allocated.toLocaleString()} / {capacity.toLocaleString()}</dd></div>
-                <div><dt>Available IPs</dt><dd>{counts.available.toLocaleString()}</dd></div></dl>
+              <dl><div><dt>{t("Allocated")}</dt><dd>{counts.allocated.toLocaleString()} / {capacity.toLocaleString()}</dd></div>
+                <div><dt>{t("Available IPs")}</dt><dd>{counts.available.toLocaleString()}</dd></div></dl>
             </div>
-            <Link className="section-link" href="/ips">View IP pool <ArrowRight size={16} /></Link>
+            <Link className="section-link" href="/ips">{t("View IP pool")} <ArrowRight size={16} /></Link>
           </section>
         </div>
         <div className="metric-grid">
-          <Metric icon={Users} label="Customers" value={counts.customers} href="/customers" tone="blue" />
-          <Metric icon={Activity} label="Pending operations" value={counts.pending} href={review} tone="purple" />
-          <Metric icon={Clock3} label="Uncertain operations" value={counts.uncertain} href={review} tone="amber" />
+          <Metric icon={Users} label={t("Customers")} value={counts.customers} href="/customers" tone="blue" />
+          <Metric icon={Activity} label={t("Pending operations")} value={counts.pending} href={review} tone="purple" />
+          <Metric icon={Clock3} label={t("Uncertain operations")} value={counts.uncertain} href={review} tone="amber" />
         </div>
-        <Panel title="Recent billing activity" description="Latest wallet movements across all customers." className="table-panel">
-          <Grid headers={['Customer', 'Movement', 'Amount', 'Time (UTC)', 'Evidence']} empty="No billing activity yet."
+        <Panel title={t("Recent billing activity")} description={t("Latest wallet movements across all customers.")} className="table-panel">
+          <Grid headers={[t("Customer"), t("Movement"), t("Amount"), t("Time (UTC)"), t("Evidence")]} empty={t("No billing activity yet.")}
             rows={activity.map(entry => {
               const debit = entry.amount.startsWith('-');
-              return [entry.customerName, <span key={entry.id} className="movement"><IconTile icon={debit ? ArrowUpRight : ArrowDownLeft} tone={debit ? 'neutral' : 'green'} />{entry.kind.replaceAll('_', ' ')}</span>,
+              return [entry.customerName, <span key={entry.id} className="movement"><IconTile icon={debit ? ArrowUpRight : ArrowDownLeft} tone={debit ? 'neutral' : 'green'} />{t(entry.kind.replaceAll('_', ' '))}</span>,
                 <span key="amount" className={debit ? 'amount' : 'amount credit'}>{minor(entry.amount)}</span>, timestamp(entry.occurredAt), <ReplayLink key="replay" id={entry.id} />];
             })} />
         </Panel>

@@ -106,6 +106,21 @@ test('staff workflow reconciles usage and replays payers across an IP transfer',
   await page.reload();
   await expect(payer).toContainText(`Beta ${suffix}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  const replayUrl = page.url();
+  await page.getByRole('button', { name: 'Language: فارسی' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const persianPayer = page.getByRole('region', { name: 'چرا این مشتری پرداخت کرده است؟' });
+  await expect(persianPayer).toContainText(`Beta ${suffix}`);
+  await expect(persianPayer).toContainText('اولین ساعت مشمول بعدی');
+  await expect(page.getByRole('heading', { name: 'بازخوانی صورتحساب' })).toBeVisible();
+  expect(page.url()).toBe(replayUrl);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(persianPayer).toContainText(`Beta ${suffix}`);
+  await page.getByRole('button', { name: 'زبان: English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await page.setViewportSize({ width: 1280, height: 900 });
   const refund = await mutate(context.request, `/customers/${first.id}/refunds`, { amount: 5, originalEntryId: firstIpCharge.id }, 'POST', crypto.randomUUID());
   await page.goto(`/billing/replay/${refund.id}`);
@@ -122,6 +137,34 @@ test('staff workflow reconciles usage and replays payers across an IP transfer',
   }, { timeout: 16000 }).toBe('terminated');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});
+
+test('locale persists from the login screen and localizes the mobile workspace', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/servers?status=running');
+  await page.getByRole('button', { name: 'Language: فارسی' }).click();
+  await expect(page.getByRole('heading', { name: 'ورود' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page).toHaveTitle('مینی‌کلاد | میز صورتحساب');
+  await page.getByLabel('نام کاربری').fill('owner');
+  await page.getByLabel('رمز عبور', { exact: true }).fill('Local-Owner-Desk-2026!');
+  await page.getByRole('button', { name: 'ورود', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'سرورها', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/servers\?status=running$/);
+  await expect(page.getByRole('combobox', { name: 'وضعیت', exact: true })).toHaveValue('running');
+  await page.getByRole('button', { name: 'ایجاد سرور' }).click();
+  const dialog = page.getByRole('dialog', { name: 'ایجاد سرور' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('نام سرور')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  await page.getByRole('button', { name: 'زبان: English' }).click();
+  await expect(page.getByRole('heading', { name: 'Servers', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page).toHaveURL(/\/servers\?status=running$/);
 });
 
 test('server search distinguishes loading, empty results, and API failure', async ({ page, context }) => {
