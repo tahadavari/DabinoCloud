@@ -63,6 +63,7 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 - [x] **P1 — Production DNS cutover.** The apex A record moved from `185.204.169.136` to `37.152.177.254` on 2026-12-15. The public resolver at `1.1.1.1` returned the new address, and `https://dabino.ir/healthz` passed over verified TLS.
 - [x] **P2 — GitHub and remote CI.** Pushed the changes to `main` and verified all CI steps on Ubuntu 24.04. [GitHub Actions run](https://github.com/tahadavari/DabinoCloud/actions/runs/49503347759)
 - [x] **P3 — Enable production releases.** Enabled and started the production polling service and the shared-edge reconciliation service on the VM. The production service checks for successful CI on the current `main` revision and activates it through the release script.
+- [x] **P4 — Public demo showcase.** Seeded the isolated online workspace with 50 fictional customers, 56 servers, 2,886 wallet movements, and six cross-customer IP handoffs. Verified the Viewer path from the primary sign-in page to a refund and interactive payer replay, including keyboard selection at 320 px. [Online walkthrough](docs/demo/live-demo.md)
 
 ## Verification and handover (§§15–27, 29–31)
 

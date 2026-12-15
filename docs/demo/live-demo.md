@@ -1,5 +1,14 @@
 # Live demo · 10–15 minutes
 
+## Online showcase
+
+1. Open [the public demo](https://demo.dabino.ir/?role=viewer) and select **Sign in**. Viewer can explore the existing data. Sign in as Owner to try creating or changing records.
+2. On **Overview**, open **Replay** on the Atlas Commerce refund. Follow **Open original charge** and choose an hour before and after the assignment change to see why Atlas Commerce and Juniper Analytics paid different hours for the same IP.
+3. On **Servers**, search for `atlas-checkout-prod` and open its details. Filter for **Terminated** to see decommissioned workloads and their retained billing history. On **IPs**, open the history for `192.0.2.36` to inspect the Atlas to Juniper assignment.
+4. On **Customers**, open Atlas Commerce to see a wallet with credits, hourly charges, and a refund. Use the customer status filters and second page to explore the rest of the sample accounts.
+
+## Build a scenario locally
+
 1. Start `docker compose up --build`. Open [the desk](http://localhost:8088/) and sign in as Owner. Create two customers from **Customers** and top up both wallets.
 2. Open **Servers** and create one server for each customer. Open the first server immediately to see provisioning. Wait until both say **running** and verify one IP per server. Add an extra IP to the first server.
 3. Advance the clock by 20 minutes in **Operations**. Run billing and inspect the first customer’s wallet. Run two billing jobs concurrently using the integration test below. Show the exact four recovered hours and wallet assertion.

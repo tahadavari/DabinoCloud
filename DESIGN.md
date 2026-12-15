@@ -78,6 +78,10 @@ The payer, applied price, and source assignment come from `billing_hours`. A pur
 
 `dabino.ir` is the production hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. The production VM polls for successful GitHub Actions runs on the current main-branch revision, releases the verified commit and confirms HTTPS readiness. [Production setup and recovery](docs/deployment.md)
 
+## Public demo data
+
+The role presets link to `demo.dabino.ir`, which has its own simulated clock, databases, and signing keys. The public demo seed builds a fleet and wallet history through the normal application API. Provider confirmations, hourly ledger charges, and versioned IP assignments come from the same workflows visitors can exercise in the desk. A linked refund in recent activity lets visitors open a cross-customer IP handoff and inspect both payers. The seeded fleet leaves free IPs for hands-on use. [Live demo walkthrough](docs/demo/live-demo.md)
+
 ## Verification evidence
 
 Prove financial uniqueness, crash recovery, and transfer conflicts on real PostgreSQL. Test deterministic before-apply and after-apply failures against the provider’s persisted state. Use frontend component tests and Playwright for URLs, late responses, role paths, and admin flows. Capture actual commands and outcomes in the matrix and regression evidence. Publish diagrams and slides against implemented flows.

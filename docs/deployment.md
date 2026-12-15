@@ -32,6 +32,8 @@ The sign-in page links all three demo roles to `https://demo.dabino.ir` when `DE
 
 Point `demo.dabino.ir` at the production VM and add a separate Caddy site that proxies to `dabinocloud-demo-proxy:80`. Include `X-Robots-Tag: noindex, nofollow` on that site. Production keeps demo mode disabled.
 
+Populate a new demo workspace with `node scripts/seed-public-demo.mjs` using Node.js 22 or later. To preview it on a fresh local Compose instance, pass `http://localhost:8088` as the argument. The script checks demo mode and the simulated clock before writing data. It advances the clock, creates provider-backed servers, posts charges and refunds, and prints the sample replay URLs. Stable request keys and customer emails let the same operator resume a failed run. Run one copy at a time against the demo workspace. Releases reuse its existing volumes.
+
 ### Subsequent releases
 
 GitHub Actions uses Ubuntu 24.04 for Playwright compatibility. CI runs .NET and PostgreSQL integration tests, provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The timer verifies CI for the exact revision and confirms the fetched commit before extracting it. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. Credentials, backup files, and release state live outside Git.
