@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import { deskTitle } from './branding';
 import { persian } from './persian';
 
 export type Locale = 'en' | 'fa';
@@ -23,7 +24,7 @@ export function LocaleProvider({ initial, children }: { initial: Locale; childre
   function setLocale(next: Locale) {
     document.documentElement.lang = next;
     document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-    document.title = next === 'fa' ? 'مینی‌کلاد | میز صورتحساب' : 'Mini-Cloud Billing Desk';
+    document.title = deskTitle(next);
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `desk_locale=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     update(next);

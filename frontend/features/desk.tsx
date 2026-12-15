@@ -1,6 +1,7 @@
 'use client';
 
 import { LanguageSwitch, useLocale } from '../lib/locale';
+import { brand } from '../lib/branding';
 import { QueryClient, QueryClientProvider, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Clock3, Cloud, Eye, EyeOff,
   LayoutDashboard, LogOut, Network, Server, SlidersHorizontal, Users, Wallet, type LucideIcon } from 'lucide-react';
@@ -38,10 +39,11 @@ export function LoadingWorkspace() {
 }
 
 function Brand() {
-  const { t } = useLocale();
+  const { locale } = useLocale();
+  const { name, subtitle } = brand[locale];
   return <Link href="/" className="brand">
     <span className="brand-mark" aria-hidden="true"><Cloud size={22} strokeWidth={2.2} /></span>
-    <span className="brand-name">{t("Mini-Cloud")}<small>{t("Billing Desk")}</small></span>
+    <span className="brand-name">{name}<small>{subtitle}</small></span>
   </Link>;
 }
 

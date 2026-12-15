@@ -1,4 +1,4 @@
-# Mini-Cloud Billing Desk — implementation checklist
+# Dabino Billing Desk — implementation checklist
 
 [task.txt](task.txt) contains the original assignment. [The implementation brief](docs/implementation-brief.md) adds stack, verification, and handover details. Use the numbered sections in this checklist to trace the expanded brief and capture new work here before implementing it.
 
@@ -59,14 +59,15 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 ## Localization and production release
 
 - [x] **L1 — English and Persian.** Localized the staff interface and Billing Replay, added a persistent language switch, and mirrored the layout in Persian. Playwright verified the 320 px layout, both directions, persistent language, and the selected billing replay hour across reloads.
-- [x] **P1 — Dabino DNS.** Created the DNS-only `billing.dabino.ir` A record in ArvanCloud. Verified it through the API and public DNS at `1.1.1.1` on 2026-12-15. It resolves to `37.152.177.254`.
+- [x] **L2 — Dabino branding.** Applied Dabino and دابینو to the sign-in and workspace brand and the page title. Playwright verified both languages across a reload and the in-place language switch.
+- [ ] **P1 — Production DNS cutover.** The requested production hostname is `dabino.ir`. Public DNS at `1.1.1.1` returned `185.204.169.136` for the apex on 2026-12-15. The previously created `billing.dabino.ir` record resolves to the production VM at `37.152.177.254`. Switch the apex after verifying the application behind the shared edge and confirm public HTTPS.
 - [x] **P2 — GitHub and remote CI.** Pushed the changes to `main` and verified all CI steps on Ubuntu 24.04. [GitHub Actions run](https://github.com/tahadavari/DabinoCloud/actions/runs/49503347759)
 - [ ] **P3 — Enable production releases.** Validated the shared-edge Compose configuration locally through containerized Caddy, including readiness, production auth settings, and Persian SSR. Created the GitHub `production` environment with a `main` branch policy and host/user variables. Add the deployment SSH key and verified host key after server setup, then enable production releases.
 
 ## Verification and handover (§§15–27, 29–31)
 
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).
-- [ ] **V2 — Public deployment (blocked).** SSH to `37.152.177.254:22` timed out from this workspace on 2026-12-15. Establish an authorized SSH route to install the shared ingress and activate the production workflow. Verify public HTTPS and staff access after release. [Deployment runbook](docs/deployment.md)
+- [ ] **V2 — Public deployment (blocked).** SSH to `37.152.177.254:22` timed out from this workspace on 2026-12-15. The ArvanCloud console reaches the operating system login prompt on `karbejoorsimin`. An authorized OS login is required to install the shared ingress and activate the production workflow. Verify public HTTPS and staff access after release. [Deployment runbook](docs/deployment.md)
 - [x] **V3 — Documentation.** Added startup and test instructions, ADRs, billing-dispute SQL and UI procedure, live demo, and interview guide with 26 questions and six change scenarios.
 - [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid architecture, data, lifecycle, and sequence diagrams and verified the [13-slide PDF](docs/presentation/mini-cloud-billing-desk.pdf) with its editable HTML source.
 - [x] **V5 — Audit.** Updated [the requirements matrix](docs/requirements-matrix.md) and [the verification record](docs/verification.md), reviewed the checked-in files, and kept unsquashed milestone history. The remaining public and optional work is tracked above.

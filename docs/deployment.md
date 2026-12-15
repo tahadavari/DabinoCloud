@@ -1,26 +1,27 @@
 # Deploy DabinoCloud
 
-## Shared Caddy server for billing.dabino.ir
+## Shared Caddy server for dabino.ir
 
 The GitHub workflow verifies pull requests and pushes to `main`. On `main`, a successful run can deliver the tested commit to `/srv/dabinocloud` over SSH and check public HTTPS. The production environment controls access to the release credentials. [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
-The ArvanCloud DNS-only A record for `billing.dabino.ir` points to `37.152.177.254`. Caddy on the shared VM provides the public route and automatic TLS. The application uses the `dabinocloud` Compose project, private data volumes, and a dedicated ingress network shared with Caddy. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+The production hostname is `dabino.ir` on the existing VM at `37.152.177.254`. Caddy on the shared VM provides the public route and automatic TLS. The application uses the `dabinocloud` Compose project, private data volumes, and a dedicated ingress network shared with Caddy. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 
 ### One-time server setup
 
 1. Establish verified SSH access for a dedicated deployment account with Docker privileges. On the VM, install Docker Compose 2.24.4 or later, Bash, Python 3, `curl`, and `flock`. Create `/srv/dabinocloud` with that account as owner and mode `0700`.
-2. Save [.env.production.example](../.env.production.example) as `/srv/dabinocloud/.env.production` with mode `0600`. Set `DESK_DOMAIN=billing.dabino.ir` and generate a distinct `openssl rand -hex 32` value for each required password and token. Store owner credentials in the team's password manager. Set both `DESK_EDGE_SUBNET` and `DESK_PROXY_IP` if the default subnet overlaps a host route.
+2. Save [.env.production.example](../.env.production.example) as `/srv/dabinocloud/.env.production` with mode `0600`. Set `DESK_DOMAIN=dabino.ir` and generate a distinct `openssl rand -hex 32` value for each required password and token. Store owner credentials in the team's password manager. Set both `DESK_EDGE_SUBNET` and `DESK_PROXY_IP` if the default subnet overlaps a host route.
 3. Create the ingress network with `docker network create dabinocloud-ingress`. Persist this external network as an additional network on the existing KarBejoor Caddy service with its current app network. Attach only that Caddy service to the ingress from the KarBejoor project. DabinoCloud's Nginx proxy attaches automatically during deployment.
 4. Add this site block alongside the live Caddy sites. Validate and reload the resulting config, then check KarBejoor's HTTPS health. Keep the network and site block in the canonical Caddy deployment so service recreation preserves them.
 
    ```caddyfile
-   billing.dabino.ir {
+   dabino.ir {
        reverse_proxy dabinocloud-proxy:80
    }
    ```
 
-5. In GitHub, create the `production` environment and restrict its deployment branch to `main`. Add environment variables `DEPLOY_HOST`, `DEPLOY_USER`, and optionally `DEPLOY_PORT`. Add environment secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. Verify the SSH host key from a trusted source on the server or in the provider console. The matching line in `DEPLOY_KNOWN_HOSTS` uses `[host]:port` for a custom port. Confirm the GitHub runner can reach the authorized SSH endpoint.
-6. Set the repository variable `PRODUCTION_DEPLOY_ENABLED=true`. Push to `main` or run **CI and production deployment** on `main` from Actions. Check the release job, [public readiness](https://billing.dabino.ir/healthz), login screen, and authenticated staff access. Record the observed results in [TODO.md](../TODO.md).
+5. Before switching DNS, start the verified source with the shared-edge Compose configuration. From the ingress network, check Nginx's `/healthz` and `/` using the request header `Host: dabino.ir`. Record the current ArvanCloud apex A record, then point it to `37.152.177.254`. Check [public readiness](https://dabino.ir/healthz), the Dabino login screen, and staff access over HTTPS. If cutover verification fails, restore the previous apex A record while investigating.
+6. In GitHub, create the `production` environment and restrict its deployment branch to `main`. Add environment variables `DEPLOY_HOST`, `DEPLOY_USER`, and optionally `DEPLOY_PORT`. Add environment secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. Verify the SSH host key from a trusted source on the server or in the provider console. The matching line in `DEPLOY_KNOWN_HOSTS` uses `[host]:port` for a custom port. Confirm the GitHub runner can reach the authorized SSH endpoint.
+7. Set the repository variable `PRODUCTION_DEPLOY_ENABLED=true`. Run **CI and production deployment** on `main` from Actions to register the first automated release. Record the observed results in [TODO.md](../TODO.md).
 
 ### Subsequent releases
 

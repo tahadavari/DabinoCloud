@@ -64,8 +64,6 @@ export const persian: Readonly<Record<string, string>> = {
   "Customers": "مشتریان",
   "IP pool": "مخزن IP",
   "Operations": "عملیات",
-  "Mini-Cloud": "مینی‌کلاد",
-  "Billing Desk": "میز صورتحساب",
   "Loading workspace…": "در حال بارگذاری میز کار…",
   "Could not load the workspace": "بارگذاری میز کار انجام نشد",
   "Page unavailable": "صفحه در دسترس نیست",

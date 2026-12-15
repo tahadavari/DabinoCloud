@@ -142,12 +142,15 @@ test('staff workflow reconciles usage and replays payers across an IP transfer',
 test('locale persists from the login screen and localizes the mobile workspace', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/servers?status=running');
+  await expect(page).toHaveTitle('Dabino | Billing Desk');
+  await expect(page.getByRole('link', { name: 'Dabino Billing Desk' })).toBeVisible();
   await page.getByRole('button', { name: 'Language: فارسی' }).click();
   await expect(page.getByRole('heading', { name: 'ورود' })).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page).toHaveTitle('مینی‌کلاد | میز صورتحساب');
+  await expect(page).toHaveTitle('دابینو | میز صورتحساب');
+  await expect(page.getByRole('link', { name: 'دابینو میز صورتحساب' })).toBeVisible();
   await page.getByLabel('نام کاربری').fill('owner');
   await page.getByLabel('رمز عبور', { exact: true }).fill('Local-Owner-Desk-2026!');
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
@@ -163,6 +166,7 @@ test('locale persists from the login screen and localizes the mobile workspace',
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
   await page.getByRole('button', { name: 'زبان: English' }).click();
   await expect(page.getByRole('heading', { name: 'Servers', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Dabino | Billing Desk');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page).toHaveURL(/\/servers\?status=running$/);
 });

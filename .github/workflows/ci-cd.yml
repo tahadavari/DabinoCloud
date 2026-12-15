@@ -28,7 +28,7 @@ jobs:
         run: |
           bash -n scripts/deploy.sh
           bash -n scripts/release.sh
-          DESK_DOMAIN=billing.dabino.ir RELEASE_SHA="$GITHUB_SHA" docker compose \
+          DESK_DOMAIN=dabino.ir RELEASE_SHA="$GITHUB_SHA" docker compose \
             -f docker-compose.yml -f docker-compose.shared-edge.yml config --quiet
       - name: Test backend
         run: |
@@ -53,14 +53,14 @@ jobs:
         run: docker compose down --volumes
 
   deploy:
-    name: Release billing.dabino.ir
+    name: Release dabino.ir
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment:
       name: production
-      url: https://billing.dabino.ir
+      url: https://dabino.ir
     concurrency:
       group: dabinocloud-production
       cancel-in-progress: false
@@ -108,8 +108,8 @@ jobs:
         if: steps.release.outputs.activated == 'true'
         run: |
           set -euo pipefail
-          curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 10 https://billing.dabino.ir/healthz >/dev/null
-          curl --silent --show-error --fail --max-time 10 https://billing.dabino.ir/api/auth/config \
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 10 https://dabino.ir/healthz >/dev/null
+          curl --silent --show-error --fail --max-time 10 https://dabino.ir/api/auth/config \
             | python3 -c 'import json,sys; assert json.load(sys.stdin)["demo"] is False'
-          curl --silent --show-error --fail --max-time 10 https://billing.dabino.ir/ \
-            | python3 -c 'import sys; assert "Mini-Cloud Billing Desk" in sys.stdin.read()'
+          curl --silent --show-error --fail --max-time 10 https://dabino.ir/ \
+            | python3 -c 'import sys; assert "<title>Dabino | Billing Desk</title>" in sys.stdin.read()'

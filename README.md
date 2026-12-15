@@ -1,4 +1,4 @@
-# Mini-Cloud Billing Desk
+# Dabino Billing Desk
 
 An admin desk for cloud servers, IP assignments, and hourly wallet charges. The Next.js frontend and ASP.NET Core API share an origin through Nginx. The API owns billing data in PostgreSQL and talks over HTTP to a FastAPI simulator with its own PostgreSQL database.
 

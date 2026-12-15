@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import '@fontsource-variable/geist/wght.css';
 import '@fontsource-variable/vazirmatn/wght.css';
+import { deskTitle } from '../lib/branding';
 import { LocaleProvider } from '../lib/locale';
 import './styles.css';
 
@@ -10,9 +11,11 @@ async function getLocale() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  return await getLocale() === 'fa'
-    ? { title: 'مینی‌کلاد | میز صورتحساب', description: 'مدیریت زیرساخت و صورتحساب ابری' }
-    : { title: 'Mini-Cloud Billing Desk', description: 'Cloud infrastructure and billing administration' };
+  const locale = await getLocale();
+  return {
+    title: deskTitle(locale),
+    description: locale === 'fa' ? 'مدیریت زیرساخت و صورتحساب ابری' : 'Cloud infrastructure and billing administration',
+  };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

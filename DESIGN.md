@@ -1,4 +1,4 @@
-# Mini-Cloud Billing Desk — technical design
+# Dabino Billing Desk — technical design
 
 **Status:** Current implementation. [TODO.md](TODO.md) tracks delivery and [the requirements matrix](docs/requirements-matrix.md) records verification.
 
@@ -50,7 +50,7 @@ Serialize processing by resource with a PostgreSQL row lock and a shared invento
 
 ## Admin experience
 
-The desk uses Geist for English, self-hosted Vazirmatn for Persian, tabular figures for billing, and monospaced IP addresses and identifiers. White work surfaces sit on a cool neutral canvas. Cobalt marks primary actions and the current navigation location. Green, amber, and red communicate outcomes alongside text labels. A dark server-fleet panel gives Overview a focal point and shows counts from the API. The IP gauge uses the assigned share of the real pool.
+The desk shows Dabino in English and دابینو in Persian. The same localized brand applies to sign-in, workspace navigation, and the HTML title. The desk uses Geist for English, self-hosted Vazirmatn for Persian, tabular figures for billing, and monospaced IP addresses and identifiers. White work surfaces sit on a cool neutral canvas. Cobalt marks primary actions and the current navigation location. Green, amber, and red communicate outcomes alongside text labels. A dark server-fleet panel gives Overview a focal point and shows counts from the API. The IP gauge uses the assigned share of the real pool.
 
 | Screen | Information and actions |
 | --- | --- |
@@ -76,7 +76,7 @@ The payer, applied price, and source assignment come from `billing_hours`. A pur
 
 ## Production edge and release automation
 
-`billing.dabino.ir` uses a standalone hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. GitHub Actions gates production on the test suites, deploys reviewed main-branch commits with SSH host verification, and checks public readiness. [Production setup and recovery](docs/deployment.md)
+`dabino.ir` is the production hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. GitHub Actions gates production on the test suites, deploys reviewed main-branch commits with SSH host verification, and checks public readiness. [Production setup and recovery](docs/deployment.md)
 
 ## Verification evidence
 
