@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const source = new URL('../../docs/presentation/slides.html', import.meta.url);
-const target = fileURLToPath(new URL('mini-cloud-billing-desk.pdf', source));
+const target = fileURLToPath(new URL('mini-cloud-billing-desk-technical.pdf', source));
 const browser = await chromium.launch({ channel: process.env.DESK_BROWSER_CHANNEL });
 
 try {

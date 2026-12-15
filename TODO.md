@@ -69,7 +69,7 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).
 - [x] **V2 — Public deployment.** Deployed `406a7e4` to the shared VM and verified the Dabino HTML title, public HTTPS readiness, disabled demo mode and authenticated owner access on 2026-12-15. [Deployment runbook](docs/deployment.md)
 - [x] **V3 — Documentation.** Added startup and test instructions, ADRs, billing-dispute SQL and UI procedure, live demo, and interview guide with 26 questions and six change scenarios.
-- [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid architecture, data, lifecycle, and sequence diagrams and verified the [13-slide PDF](docs/presentation/mini-cloud-billing-desk.pdf) with its editable HTML source.
+- [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid diagrams and verified the [15-slide English presentation](docs/presentation/mini-cloud-billing-desk.pdf). Its editable source and Hyperframes composition share the feature descriptions and real product screenshots.
 - [x] **V5 — Audit.** Updated [the requirements matrix](docs/requirements-matrix.md) and [the verification record](docs/verification.md), reviewed the checked-in files, and kept unsquashed milestone history. The remaining public and optional work is tracked above.
 
 ## Production maintenance

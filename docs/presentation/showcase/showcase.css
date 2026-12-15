@@ -1,0 +1,85 @@
+@font-face {
+  font-family: Geist;
+  src: url("assets/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  font-family: Geist, system-ui, sans-serif;
+  background: #101528;
+  color: #f7f8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.slide {
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  padding: 48px 56px 52px;
+  background: radial-gradient(ellipse at 92% 9%, #272658 0%, #161a34 37%, #101528 74%);
+}
+.slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #a5b1ff08 1px, transparent 1px), linear-gradient(#a5b1ff08 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 98% 3%, #000, transparent 78%);
+}
+header, .feature, .system-graph, .techbar, footer { position: relative; }
+.section-label { color: #a9b5ff; font-size: 16px; font-weight: 680; letter-spacing: .025em; }
+h1 { margin: 10px 0 0; font-size: 53px; font-weight: 740; line-height: 1.04; letter-spacing: -.062em; }
+.architecture h1 { font-size: 69px; }
+.subtitle { margin: 9px 0 0; color: #d3daf1; font-size: 20px; }
+.feature { margin-top: 26px; display: grid; grid-template-columns: 316px 1fr; gap: 29px; align-items: start; }
+.lead { font-size: 26px; font-weight: 650; letter-spacing: -.035em; line-height: 1.21; margin: 0 0 23px; max-width: 315px; }
+.points { margin: 0; display: grid; gap: 15px; }
+.point { border-left: 2px solid #969cff; padding-left: 13px; }
+.point b { display: block; font-size: 16px; color: #bac6fc; margin-bottom: 4px; }
+.point p { margin: 0; font-size: 16px; line-height: 1.4; color: #e4e9fa; }
+figure { margin: 0; min-width: 0; }
+.gallery { height: 435px; display: grid; gap: 11px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; }
+.gallery .picture { min-width: 0; overflow: hidden; border: 1px solid #515e8a; border-radius: 12px; background: #ecedf5; }
+.picture img { height: 100%; width: 100%; object-fit: cover; object-position: center top; display: block; }
+.gallery.dual .picture img { object-fit: contain; object-position: center; }
+.gallery.dual .picture { background: #212642; }
+.gallery.evidence { grid-auto-columns: minmax(0, 1fr); grid-template-columns: 230px minmax(0, 1fr); }
+.gallery.evidence .picture:first-child { align-self: start; }
+.gallery.evidence .picture:first-child img { height: auto; }
+.gallery.evidence .picture:last-child img { object-fit: cover; }
+.gallery.replay .picture img { object-fit: contain; object-position: center; }
+.gallery.replay .picture { background: #212642; }
+figcaption { margin-top: 8px; font-size: 13px; line-height: 1.25; color: #c1cce7; }
+footer {
+  position: absolute; left: 56px; right: 56px; bottom: 24px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-top: 1px solid #ffffff20; padding-top: 9px; color: #b7c3e1; font-size: 13px;
+}
+.system-graph { height: 414px; margin-top: 22px; }
+.graph-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.graph-lines path { fill: none; stroke-width: 2; stroke: #8e9ddd; }
+.graph-lines path.provider { stroke: #68e4d1; }
+.graph-lines path.store { stroke: #a892f3; }
+.graph-node {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w, 218px); min-height: 99px;
+  padding: 15px 15px 12px; border: 1px solid #6778ba; border-radius: 13px; background: #1c2545;
+}
+.graph-node.teal { background: #14353f; border-color: #51afad; }
+.graph-node.violet { background: #2b244a; border-color: #9d83df; }
+.graph-role { color: #c4ceef; font-size: 13px; font-weight: 630; }
+.graph-name { margin-top: 5px; font-size: 24px; font-weight: 700; letter-spacing: -.045em; }
+.graph-detail { margin-top: 4px; color: #d4dff8; font-size: 13px; }
+.techbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.techbar span { color: #dbe5ff; border: 1px solid #5b6596; border-radius: 7px; padding: 6px 11px; font-size: 13px; }
+.graph-label { position: absolute; color: #cbdaee; font-size: 12px; left: var(--x); top: var(--y); }
+.gallery .picture img[src*="replay-"] { object-fit: contain; object-position: center; }
+.gallery .picture:has(img[src*="replay-"]) { background: #eaf0f9; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  html, body { margin: 0; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .slide { break-after: page; break-inside: avoid; }
+  .slide:last-child { break-after: auto; }
+}

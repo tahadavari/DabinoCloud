@@ -56,8 +56,8 @@ The public deployment uses the [Linux VM runbook](docs/deployment.md), with TLS 
 
 - [Design](DESIGN.md), [implementation checklist](TODO.md), and [requirements matrix](docs/requirements-matrix.md)
 - [Decision records](docs/adr), [editable Mermaid diagrams](docs/diagrams), and [regression evidence](docs/regression-evidence.md)
-- [Live demo](docs/demo/live-demo.md), [interview guide](docs/interview-guide.md), and [presentation PDF](docs/presentation/mini-cloud-billing-desk.pdf)
+- [Live demo](docs/demo/live-demo.md), [interview guide](docs/interview-guide.md), [presentation PDF](docs/presentation/mini-cloud-billing-desk.pdf), and [product walkthrough video](docs/presentation/dabino-product-walkthrough.mp4)
 
-Regenerate the presentation after editing [slides.html](docs/presentation/slides.html) using `node scripts/render-presentation.mjs` from `frontend/`, with Playwright Chromium installed. Set `DESK_BROWSER_CHANNEL=chrome` to use installed Google Chrome for rendering or browser tests.
+The [product presentation source](docs/presentation/showcase/story.mjs) drives the English PDF and the Hyperframes walkthrough. See [the reproduction notes](docs/presentation/showcase/README.md) for capture, narration, and rendering commands. The [original technical deck](docs/presentation/slides.html) can be exported separately with `node scripts/render-presentation.mjs` from `frontend/`.
 
 Current limits include a 32-address pool, fixed rates, no server restore, and balances that can go negative without automated enforcement. Balance and operation history views return bounded recent records. The reconciliation worker recovers persisted create/delete intents. A full inventory drift sweep and production-grade alerting are outside the current scope.

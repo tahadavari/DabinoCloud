@@ -1,0 +1,62 @@
+[
+  {
+    "duration": 17.875,
+    "voice": "Dabino is a cloud billing back office. Next J S serves the Admin Desk, and an ASP.NET Core API coordinates billing and reconciliation. The Fast API provider owns its own PostgreSQL database. The services exchange HTTP requests, and Caddy and Nginx route production traffic."
+  },
+  {
+    "duration": 13.833333333333334,
+    "voice": "Staff sign in with one of three roles. Owners can top up wallets, issue refunds, and run operations. Support can manage server and I P workflows. Viewers can read records. The API enforces these permissions."
+  },
+  {
+    "duration": 12.375,
+    "voice": "The customer directory brings together search, account creation, and statuses. Statuses are independent, so an account can be active and verified at the same time. Opening an account reveals its wallet and its servers."
+  },
+  {
+    "duration": 11.5,
+    "voice": "The wallet balance comes from an append-only ledger of signed integer cents. Top-ups are safe to retry. Usage posts a debit, and a refund adds a compensating credit linked to the original charge."
+  },
+  {
+    "duration": 11.916666666666666,
+    "voice": "A server starts with durable intent and a reserved primary address. Provisioning time stays outside billing. The detail page shows when the provider confirmed the server was running, and termination preserves the history."
+  },
+  {
+    "duration": 12.291666666666666,
+    "voice": "An operator can move an extra address from one customer to another. A version guards against competing transfers, and PostgreSQL prevents assignment overlap. A running server must retain at least one address."
+  },
+  {
+    "duration": 13.708333333333334,
+    "voice": "Each started billable hour is charged in full. The resource and hour identify the charge, and the debit commits with that hour. An I P transfer leaves the current hour with its original payer. The next eligible hour can name the receiving customer."
+  },
+  {
+    "duration": 12.291666666666666,
+    "voice": "The local demo uses a persistent simulated clock. Billing and the fake provider share business time. An owner can advance the clock and run billing or reconciliation on demand. Production uses real U T C."
+  },
+  {
+    "duration": 11.708333333333334,
+    "voice": "The provider can persist a server and then return an error. Reconciliation checks the original operation using its stable identifier. The captured demo follows a fail-after create through to a confirmed running server."
+  },
+  {
+    "duration": 13.125,
+    "voice": "Server search keeps filters, sorting, and page in the address bar. Its request key follows the URL. A deterministic test delivers the new search first and the old search later. The displayed result stays on the new search."
+  },
+  {
+    "duration": 12.791666666666666,
+    "voice": "For a disputed I P charge, check the exact assignment and release times, then inspect the purchased hour and the recorded rate. Compare the debit with the started-hour policy. If it is wrong, an owner can issue a refund."
+  },
+  {
+    "duration": 13.875,
+    "voice": "Billing workers catch up on eligible time after downtime. A failed item stays eligible for retry, and other resources continue. The PostgreSQL tests cover overlapping workers, interruption, acknowledgement loss, and failure isolation."
+  },
+  {
+    "duration": 12.208333333333334,
+    "voice": "Billing Replay turns the dispute investigation into an interactive timeline. It shows the original rate and payer, evidence of the I P move, and an explanation for the selected hour. The view can be shared as a link."
+  },
+  {
+    "duration": 10.833333333333334,
+    "voice": "The dashboard switches between English and Persian. Persian uses a right-to-left layout, and the preference survives a reload. Switching languages preserves the current route and the selected filters."
+  },
+  {
+    "duration": 13.041666666666666,
+    "voice": "Dabino is live at dabino dot I R. Development uses Docker Compose, and the production server pulls the exact revision after GitHub Actions passes. Effective-dated prices, restoration, and automated suspension for negative balances are deferred."
+  }
+]

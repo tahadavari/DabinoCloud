@@ -31,10 +31,10 @@
 | Balance notice, suspension and termination workflow | O6 | Deferred | Wallet supports a negative balance | — | No automatic notice or suspension |
 | Meaningful source history and local startup/test/demo instructions | F1, V3, V5 | Implemented | Git history, [README], [live demo](demo/live-demo.md) | Milestone commits and documented commands | — |
 | Editable architecture, ER, lifecycle and sequence diagrams | V4 | Verified | [Eight Mermaid sources and SVGs](diagrams/README.md) | Mermaid CLI rendered all eight | — |
-| Editable 10–15 slide technical PDF | V4 | Verified | [HTML](presentation/slides.html), [PDF](presentation/mini-cloud-billing-desk.pdf) | `pdfinfo` reported 13 slides and every page rendered for visual inspection | — |
+| Editable 10–15 slide technical PDF | V4 | Verified | [Editable source](presentation/showcase/story.mjs), [PDF](presentation/mini-cloud-billing-desk.pdf) | `pdfinfo` reported 15 slides and every page rendered for visual inspection | — |
 | Trade-offs, interview guide, investigation and deployment documentation | V3 | Implemented | [ADRs](adr), [interview guide](interview-guide.md), [dispute SQL](billing-dispute.md), [deployment runbook](deployment.md) | File and schema inspection | — |
 | Environment templates, persistent volumes, deployment runbook, backups and reviewers | V2 | Implemented | [Production Compose](../docker-compose.production.yml), [deployment runbook](deployment.md) | `docker compose … config --quiet` passed | Linux VM smoke test and actual backup recovery remain pending |
-| Public HTTPS deployment and external verification | V2 | Blocked | [Deployment runbook](deployment.md) | — | Requires authorized VM SSH access and configured hostname |
+| Public HTTPS deployment and external verification | V2 | Verified | [Deployment runbook](deployment.md) | Public HTTPS readiness, sign-in page and authenticated owner access passed | — |
 
 [README]: ../README.md
 [Compose]: ../docker-compose.yml
