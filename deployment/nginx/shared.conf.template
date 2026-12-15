@@ -1,0 +1,13 @@
+server {
+    listen 80 default_server;
+    server_name _;
+    return 421;
+}
+
+server {
+    listen 80;
+    server_name ${DESK_DOMAIN};
+    set $desk_forwarded_proto https;
+    set $desk_forwarded_for $http_x_forwarded_for;
+    include /etc/nginx/routes.conf;
+}

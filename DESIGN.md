@@ -50,7 +50,7 @@ Serialize processing by resource with a PostgreSQL row lock and a shared invento
 
 ## Admin experience
 
-The desk uses Geist for interface text, tabular figures for billing, and monospaced IP addresses and identifiers. White work surfaces sit on a cool neutral canvas. Cobalt marks primary actions and the current navigation location. Green, amber, and red communicate outcomes alongside text labels. A dark server-fleet panel gives Overview a focal point and shows counts from the API. The IP gauge uses the assigned share of the real pool.
+The desk uses Geist for English, self-hosted Vazirmatn for Persian, tabular figures for billing, and monospaced IP addresses and identifiers. White work surfaces sit on a cool neutral canvas. Cobalt marks primary actions and the current navigation location. Green, amber, and red communicate outcomes alongside text labels. A dark server-fleet panel gives Overview a focal point and shows counts from the API. The IP gauge uses the assigned share of the real pool.
 
 | Screen | Information and actions |
 | --- | --- |
@@ -64,6 +64,8 @@ The desk uses Geist for interface text, tabular figures for billing, and monospa
 
 Desktop navigation stays visible at the sides of the workspace. At 960 px and below, routes use a five-item bottom bar with safe-area padding and the content uses a compact top bar. At 660 px and below, inventory tables reflow into labeled records and split panels stack. Wide content uses a maximum width while search and action rows wrap without horizontal page scrolling. Controls retain a minimum 44 px height, visible focus, explicit labels, and reduced-motion behavior. Native dialogs keep focus inside, support Escape, and restore focus to the opener. Pending mutations keep their form open and show action-specific feedback. Wallet forms accept USD and convert decimal input to integer cents using `BigInt` before submission.
 
+The language switch sits in the sign-in header and workspace top bar. English is the default. The preference cookie supplies the initial HTML `lang` and `dir`, and changing the language preserves the active route, query, and selected records. Logical CSS positions sidebar navigation, table cells, and timeline tracks from inline start. Directional navigation icons follow the reading direction. Amounts use USD and times use UTC in both languages. Account names, server names, and technical provider diagnostics are original record content.
+
 ## Billing Replay
 
 **Replay** links in the activity feed, customer ledger, and server billing history open `/billing/replay/{entryId}`. The authenticated read-only endpoint `GET /api/ledger/{entryId}/replay` reads a repeatable snapshot of ledger entries, purchased hours, source IP intervals, and confirmed server runtime from PostgreSQL. Refunds resolve to the original debit while showing the refund amount and its own ledger time. A wallet top-up shows its credit evidence.
@@ -71,6 +73,10 @@ Desktop navigation stays visible at the sides of the workspace. At 960 px and be
 The initial timeline spans six hours, beginning two hours before the anchored charge. Earlier and later views move in six-hour increments. Server replays include addresses assigned to that server during the range, along with each address’s recorded hours and ownership transitions. IP replays follow the selected address across customers and show the servers in its assignment history. A six-hour window uses `[start, end)` bounds, including the preceding assignment when it ends exactly at the start so the UI can describe the ownership change. Simultaneous release and reallocation are presented as a change of assignment based on the matching timestamp. Open strips extend to the observed business clock time. A distinct, labeled pattern identifies runtime with a pending termination confirmation.
 
 The payer, applied price, and source assignment come from `billing_hours`. A purchased IP hour keeps its recorded payer through a transfer, and the next eligible hour can name the receiving customer. The replay presents the stored lifecycle and assignment evidence. The URL preserves the range, selected hour, and address. The tracks reflow on phones, and native controls support selection and paging with the keyboard. Replay uses the existing schema, indexes, and ownership records in a read-only transaction.
+
+## Production edge and release automation
+
+`billing.dabino.ir` uses a standalone hostname at the shared Caddy edge. Caddy terminates TLS and forwards to Nginx over a dedicated internal Docker network. Nginx forwards the trusted scheme to the billing API, and Compose publishes the application's services only on private networks. GitHub Actions gates production on the test suites, deploys reviewed main-branch commits with SSH host verification, and checks public readiness. [Production setup and recovery](docs/deployment.md)
 
 ## Verification evidence
 

@@ -56,14 +56,21 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 - [x] **BR2 — Interactive replay.** Linked the desk’s billing views to a shareable, responsive UTC timeline with selectable hours, IP history, and payer explanations. Pending provider termination is shown explicitly.
 - [x] **BR3 — Verify and document.** Exercised the cross-customer transfer, refund context, keyboard hour selection, and narrow viewport. Updated [DESIGN.md](DESIGN.md) and [the verification record](docs/verification.md).
 
+## Localization and production release
+
+- [x] **L1 — English and Persian.** Localized the staff interface and Billing Replay, added a persistent language switch, and mirrored the layout in Persian. Playwright verified the 320 px layout, both directions, persistent language, and the selected billing replay hour across reloads.
+- [x] **P1 — Dabino DNS.** Created the DNS-only `billing.dabino.ir` A record in ArvanCloud. Verified it through the API and public DNS at `1.1.1.1` on 2026-12-15. It resolves to `37.152.177.254`.
+- [ ] **P2 — Remote CI.** Publish the changes to [tahadavari/DabinoCloud](https://github.com/tahadavari/DabinoCloud) on `main` and confirm the first CI run.
+- [ ] **P3 — Enable production releases.** Validated the shared-edge Compose configuration locally through containerized Caddy, including readiness, production auth settings, and Persian SSR. Configure the GitHub production SSH settings and enable deployment after host setup.
+
 ## Verification and handover (§§15–27, 29–31)
 
 - [x] **V1 — Local verification.** Ran .NET unit and real PostgreSQL integration tests, Pytest, Vitest/Testing Library, Playwright, TypeScript, lint, and production image builds. Verified the EF migration, Compose readiness, and browser workflows. See [the verification record](docs/verification.md).
-- [ ] **V2 — Public deployment (blocked).** Production Compose, Nginx, migrations, environment templates, deployment script, backup/restore, and the [VM runbook](docs/deployment.md) are in the repository. Verify public HTTPS and reviewer access after receiving authorized SSH access, a hostname, and DNS configuration.
+- [ ] **V2 — Public deployment (blocked).** SSH to `37.152.177.254:22` timed out from this workspace on 2026-12-15. Establish an authorized SSH route to install the shared ingress and activate the production workflow. Verify public HTTPS and staff access after release. [Deployment runbook](docs/deployment.md)
 - [x] **V3 — Documentation.** Added startup and test instructions, ADRs, billing-dispute SQL and UI procedure, live demo, and interview guide with 26 questions and six change scenarios.
 - [x] **V4 — Diagrams and slides.** Rendered eight editable Mermaid architecture, data, lifecycle, and sequence diagrams and verified the [13-slide PDF](docs/presentation/mini-cloud-billing-desk.pdf) with its editable HTML source.
 - [x] **V5 — Audit.** Updated [the requirements matrix](docs/requirements-matrix.md) and [the verification record](docs/verification.md), reviewed the checked-in files, and kept unsquashed milestone history. The remaining public and optional work is tracked above.
 
 ## External prerequisites
 
-- Public verification needs authorized Linux VM access and its hostname or public IP. HTTPS requires a configured domain and certificate workflow. Installation and local verification can proceed independently.
+- Production still needs reachable authorized SSH access, the shared Caddy route, and the GitHub `production` environment settings.

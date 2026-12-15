@@ -1,0 +1,115 @@
+name: CI and production deployment
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Tests and Compose smoke check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Validate release configuration
+        run: |
+          bash -n scripts/deploy.sh
+          bash -n scripts/release.sh
+          DESK_DOMAIN=billing.dabino.ir RELEASE_SHA="$GITHUB_SHA" docker compose \
+            -f docker-compose.yml -f docker-compose.shared-edge.yml config --quiet
+      - name: Test backend
+        run: |
+          dotnet restore backend/Billing.slnx --locked-mode
+          dotnet test backend/Billing.slnx --no-restore --configuration Release
+      - name: Test provider
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm provider-tests
+      - name: Test frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+          npx playwright install --with-deps chromium
+      - name: Verify the browser journeys
+        run: |
+          docker compose up -d --build --wait --wait-timeout 180
+          npm --prefix frontend run test:e2e
+      - name: Stop test services
+        if: always()
+        run: docker compose down --volumes
+
+  deploy:
+    name: Release billing.dabino.ir
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: production
+      url: https://billing.dabino.ir
+    concurrency:
+      group: dabinocloud-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Upload source and activate release
+        id: release
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]]
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo 'A newer revision is on main. Skipping this release.'
+            exit 0
+          fi
+          : "${DEPLOY_KEY:?Configure the production SSH key}" "${DEPLOY_KNOWN_HOSTS:?Configure the verified host key}"
+          umask 077
+          key="$RUNNER_TEMP/dabino_ssh_key"
+          hosts="$RUNNER_TEMP/dabino_known_hosts"
+          trap 'rm -f -- "$key" "$hosts"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$hosts"
+          remote=(ssh -i "$key" -p "$DEPLOY_PORT" -l "$DEPLOY_USER" -o UserKnownHostsFile="$hosts"
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 "$DEPLOY_HOST")
+          git archive "$GITHUB_SHA" | "${remote[@]}" "bash -euo pipefail -c '
+            umask 077
+            bundle=\$(mktemp -d /srv/dabinocloud/incoming.XXXXXXXX)
+            trap \"rmdir -- \\\"\$bundle\\\" 2>/dev/null || true\" EXIT
+            tar --extract --directory=\"\$bundle\"
+            bash \"\$bundle/scripts/release.sh\" $GITHUB_SHA \"\$bundle\"
+          '"
+          echo 'activated=true' >> "$GITHUB_OUTPUT"
+      - name: Verify public access
+        if: steps.release.outputs.activated == 'true'
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 10 https://billing.dabino.ir/healthz >/dev/null
+          curl --silent --show-error --fail --max-time 10 https://billing.dabino.ir/api/auth/config \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["demo"] is False'
+          curl --silent --show-error --fail --max-time 10 https://billing.dabino.ir/ \
+            | python3 -c 'import sys; assert "Mini-Cloud Billing Desk" in sys.stdin.read()'

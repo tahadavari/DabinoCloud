@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 environment=${1:-.env.production}
+mode=${2:-standalone}
 
 # Deployment passwords are hex so they are safe in environment files, DSNs and connection strings.
 python3 - "$environment" <<'PY'
@@ -19,5 +20,11 @@ if not re.fullmatch(r'[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+', values.get('DESK_DOMAI
     sys.exit('Configure a fully-qualified deployment hostname.')
 PY
 
-docker compose --env-file "$environment" -f docker-compose.yml -f docker-compose.production.yml config --quiet
-docker compose --env-file "$environment" -f docker-compose.yml -f docker-compose.production.yml up -d --build --wait
+case "$mode" in
+    verify) exit 0 ;;
+    standalone)
+        docker compose --env-file "$environment" -f docker-compose.yml -f docker-compose.production.yml config --quiet
+        docker compose --env-file "$environment" -f docker-compose.yml -f docker-compose.production.yml up -d --build --wait
+        ;;
+    *) printf '%s\n' "Usage: $0 [environment-file] [standalone|verify]" >&2; exit 2 ;;
+esac

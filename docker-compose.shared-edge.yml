@@ -1,0 +1,37 @@
+services:
+  db:
+    restart: unless-stopped
+  infrastructure:
+    image: dabinocloud-infrastructure:${RELEASE_SHA:?Set RELEASE_SHA}
+    environment:
+      INFRA_ENABLE_FAULT_CONTROLS: 'false'
+      INFRA_FAILURE_BEFORE_RATE: '0'
+      INFRA_FAILURE_AFTER_RATE: '0'
+      INFRA_RESPONSE_LATENCY_SECONDS: '0'
+  api:
+    image: dabinocloud-api:${RELEASE_SHA:?Set RELEASE_SHA}
+    environment:
+      Demo__Enabled: 'false'
+      Clock__Simulated: 'false'
+      Authentication__SecureCookies: 'true'
+  frontend:
+    image: dabinocloud-frontend:${RELEASE_SHA:?Set RELEASE_SHA}
+  proxy:
+    ports: !reset []
+    networks:
+      ingress:
+        aliases:
+          - dabinocloud-proxy
+    environment:
+      DESK_DOMAIN: ${DESK_DOMAIN:?Set DESK_DOMAIN}
+      NGINX_ENVSUBST_FILTER: '^DESK_DOMAIN$'
+    volumes: !override
+      - ./deployment/nginx/shared.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deployment/nginx/routes.conf:/etc/nginx/routes.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header \"Host: $$DESK_DOMAIN\" http://127.0.0.1/healthz"]
+
+networks:
+  ingress:
+    external: true
+    name: dabinocloud-ingress

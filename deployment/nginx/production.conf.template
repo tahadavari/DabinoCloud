@@ -10,5 +10,7 @@ server {
     ssl_certificate /etc/letsencrypt/live/${DESK_DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DESK_DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    set $desk_forwarded_proto $scheme;
+    set $desk_forwarded_for $remote_addr;
     include /etc/nginx/routes.conf;
 }
