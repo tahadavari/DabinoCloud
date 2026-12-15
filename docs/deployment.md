@@ -24,7 +24,7 @@ The ArvanCloud DNS-only A record for `billing.dabino.ir` points to `37.152.177.2
 
 ### Subsequent releases
 
-GitHub Actions runs .NET and PostgreSQL integration tests, the provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The release step sends the tracked source for the verified commit with the pinned SSH host key. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. The credentials, backup files, and release state live outside Git. Transfer the backup snapshots to private storage as part of the server's backup routine.
+GitHub Actions uses Ubuntu 24.04 for Playwright compatibility. CI runs .NET and PostgreSQL integration tests, the provider tests, frontend type checking and lint, Vitest, and Playwright against Compose. The release step sends the tracked source for the verified commit with the pinned SSH host key. The server serializes releases with `flock`, builds commit-tagged app images, dumps both databases before changing revisions, and checks container health and HTTPS through Caddy. Failed startup or readiness tries to restore the previous application images. Database migrations must be compatible with the previous version for that rollback to succeed. The credentials, backup files, and release state live outside Git. Transfer the backup snapshots to private storage as part of the server's backup routine.
 
 ## Standalone Linux VM
 
