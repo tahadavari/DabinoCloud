@@ -60,8 +60,8 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 
 - [x] **L1 — English and Persian.** Localized the staff interface and Billing Replay, added a persistent language switch, and mirrored the layout in Persian. Playwright verified the 320 px layout, both directions, persistent language, and the selected billing replay hour across reloads.
 - [x] **P1 — Dabino DNS.** Created the DNS-only `billing.dabino.ir` A record in ArvanCloud. Verified it through the API and public DNS at `1.1.1.1` on 2026-12-15. It resolves to `37.152.177.254`.
-- [ ] **P2 — Remote CI.** Publish the changes to [tahadavari/DabinoCloud](https://github.com/tahadavari/DabinoCloud) on `main` and confirm the first CI run.
-- [ ] **P3 — Enable production releases.** Validated the shared-edge Compose configuration locally through containerized Caddy, including readiness, production auth settings, and Persian SSR. Configure the GitHub production SSH settings and enable deployment after host setup.
+- [x] **P2 — GitHub and remote CI.** Pushed the changes to `main` and verified all CI steps on Ubuntu 24.04. [GitHub Actions run](https://github.com/tahadavari/DabinoCloud/actions/runs/49503347759)
+- [ ] **P3 — Enable production releases.** Validated the shared-edge Compose configuration locally through containerized Caddy, including readiness, production auth settings, and Persian SSR. Created the GitHub `production` environment with a `main` branch policy and host/user variables. Add the deployment SSH key and verified host key after server setup, then enable production releases.
 
 ## Verification and handover (§§15–27, 29–31)
 
@@ -73,4 +73,4 @@ Keep a task open until its exit criteria have recorded evidence. Add the command
 
 ## External prerequisites
 
-- Production still needs reachable authorized SSH access, the shared Caddy route, and the GitHub `production` environment settings.
+- Production still needs reachable authorized SSH access, the shared Caddy route, and the GitHub `production` environment SSH secrets.

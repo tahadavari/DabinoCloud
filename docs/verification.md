@@ -30,3 +30,7 @@ The production frontend image was rebuilt and served through the local Compose s
 On 2026-12-15, the local verification passed with 19 .NET tests, 7 provider tests, 2 Vitest tests, and 5 Playwright cases. TypeScript, ESLint, and the Docker production frontend build passed. Playwright switched between English and Persian from the sign-in screen and on a billing replay at 320 px, reloaded in Persian, verified filter and selected-hour state, and exercised a localized modal.
 
 An isolated shared-edge Compose stack passed readiness through a Caddy container, returned `"demo":false` on the production auth configuration endpoint, and rendered `lang="fa" dir="rtl"` from the saved cookie. This smoke check used local HTTP between containers. Public DNS for `billing.dabino.ir` returned `37.152.177.254` through the public resolver at `1.1.1.1`. Production SSH timed out and public HTTPS was pending.
+
+A Linux shell harness exercised the release script with test doubles for Docker Compose and HTTPS. It verified the first release, the pre-upgrade backup path, and reactivation of the previous release after a simulated health failure.
+
+The GitHub runner completed all verification steps with the deployment job gated on production setup. The previous run exposed Playwright's Ubuntu 26.04 incompatibility and prompted the Ubuntu 24.04 runner pin. [Successful GitHub Actions run](https://github.com/tahadavari/DabinoCloud/actions/runs/49503347759)
